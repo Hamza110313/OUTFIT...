@@ -1,0 +1,6 @@
+{
+  "name": "VELL — Create a Character",
+  "description": "A full-screen virtual-character styling studio featuring photoreal registered looks, top-to-bottom reveal wipes, scene filters, and interactive character customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

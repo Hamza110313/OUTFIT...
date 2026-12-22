@@ -1,0 +1,4309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VELL — Create a Character</title>
+  <meta name="description" content="A full-screen virtual-character styling studio featuring photoreal registered looks, top-to-bottom reveal wipes, scene filters, and interactive character customization." />
+  <meta property="og:title" content="VELL — Create a Character" />
+  <meta property="og:description" content="A full-screen virtual-character styling studio featuring photoreal registered looks, top-to-bottom reveal wipes, scene filters, and interactive character customization." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass: rgba(38,36,40,.30);
+      --glass-2: rgba(255,255,255,.10);
+      --line: rgba(255,255,255,.30);
+      --line-strong: rgba(255,255,255,.75);
+      --ink: #fff;
+      --ink-2: rgba(255,255,255,.72);
+      --ink-3: rgba(255,255,255,.5);
+      --glow: 0 0 0 1px rgba(255,255,255,.85), 0 0 18px rgba(255,255,255,.35);
+      --s: 1;
+      --bx: 0px;
+      --by: 0px;
+      --mx: 0px;
+      --build: 1;
+      --height: 1;
+      --real: none;
+      --model-f: none;
+      --gf: none;
+      --bgf: none;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #cfd2d4;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: Figtree, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 1px solid rgba(255,255,255,.8);
+      outline-offset: 2px;
+    }
+
+    .glass {
+      position: absolute;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 18px 40px -18px rgba(0,0,0,.35);
+    }
+
+    .pill-on {
+      box-shadow: var(--glow);
+      background: rgba(255,255,255,.14);
+    }
+
+    /* Scene layers */
+    #scene {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #grade {
+      position: absolute;
+      inset: -3%;
+      transition: filter .9s ease;
+      filter: var(--gf);
+    }
+
+    #bg {
+      position: absolute;
+      inset: 0;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      transform: translate3d(var(--bx), var(--by), 0) scale(1.04);
+      transition: transform .6s cubic-bezier(.2,.7,.2,1);
+      filter: var(--bgf);
+      will-change: transform;
+    }
+
+    #tint {
+      position: absolute;
+      inset: 0;
+      mix-blend-mode: soft-light;
+      background: transparent;
+      transition: background .9s;
+      pointer-events: none;
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(20,18,22,.38) 100%),
+        linear-gradient(180deg, rgba(20,20,24,.22), transparent 18%, transparent 70%, rgba(20,20,24,.35));
+    }
+
+    /* Stage canvas 1600x900 */
+    #stage {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 1600px;
+      height: 900px;
+      transform: translate(-50%, -50%) scale(var(--s));
+      transform-origin: center;
+    }
+
+    /* Model */
+    #modelWrap {
+      position: absolute;
+      left: 800px;
+      top: 72px;
+      width: 440px;
+      height: 663px;
+      margin-left: -220px;
+      transform-origin: 50% 100%;
+      transition: transform 1s cubic-bezier(.65,0,.2,1);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #modelWrap.full { transform: none; }
+    #modelWrap.mid { transform: translateY(345px) scale(1.5); }
+    #modelWrap.portrait { transform: translateY(940px) scale(2.4); }
+
+    #shadow {
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      width: 300px;
+      height: 34px;
+      margin-left: -150px;
+      background: radial-gradient(closest-side, rgba(30,28,26,.55), rgba(30,28,26,0));
+      filter: blur(4px);
+      pointer-events: none;
+    }
+
+    #modelInner {
+      position: absolute;
+      inset: 0;
+      transform: translate3d(var(--mx), 0, 0) scaleX(var(--build)) scaleY(var(--height));
+      transform-origin: 50% 100%;
+      transition: transform .7s cubic-bezier(.2,.7,.2,1);
+    }
+
+    #breath {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 100%;
+      animation: breath 5.5s ease-in-out infinite;
+    }
+
+    @keyframes breath {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.006); }
+    }
+
+    #modelStage {
+      position: absolute;
+      inset: 0;
+      filter: var(--gf);
+      transition: filter .9s ease;
+    }
+
+    #figs {
+      position: absolute;
+      inset: 0;
+    }
+
+    .fig {
+      position: absolute;
+      inset: 0;
+      background-position: center bottom;
+      background-size: contain;
+      background-repeat: no-repeat;
+      filter: var(--model-f);
+    }
+
+    .body-fx {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    #hairBack {
+      filter: var(--model-f);
+    }
+
+    /* Registered face FX box (matches 360x360 crop at 500,46 of 1360x2048 image) */
+    .face-fx {
+      position: absolute;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #faceFx {
+      left: 36.765%;
+      top: 2.246%;
+      width: 26.471%;
+      height: 17.578%;
+    }
+
+    #avatarFaceFx {
+      inset: 0;
+    }
+
+    .fx-warp {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    #faceFx .fx-warp {
+      filter: var(--model-f);
+    }
+
+    .fx-img {
+      position: absolute;
+      left: calc(-500 / 360 * 100%);
+      top: calc(-46 / 360 * 100%);
+      width: calc(1360 / 360 * 100%);
+      height: calc(2048 / 360 * 100%);
+      max-width: none;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .fx-smile-l {
+      -webkit-mask-image: radial-gradient(ellipse 8.5% 6.5% at 43.2% 74%, #000 32%, transparent 92%);
+      mask-image: radial-gradient(ellipse 8.5% 6.5% at 43.2% 74%, #000 32%, transparent 92%);
+      transform-origin: 43.2% 74%;
+    }
+
+    .fx-smile-r {
+      -webkit-mask-image: radial-gradient(ellipse 8.5% 6.5% at 56.8% 74%, #000 32%, transparent 92%);
+      mask-image: radial-gradient(ellipse 8.5% 6.5% at 56.8% 74%, #000 32%, transparent 92%);
+      transform-origin: 56.8% 74%;
+    }
+
+    .fx-smile-c {
+      -webkit-mask-image: radial-gradient(ellipse 13% 6.5% at 50% 74.6%, #000 30%, transparent 94%);
+      mask-image: radial-gradient(ellipse 13% 6.5% at 50% 74.6%, #000 30%, transparent 94%);
+      transform-origin: 50% 74.6%;
+    }
+
+    .fx-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .fx-jaw-soft {
+      -webkit-mask-image: radial-gradient(ellipse 24% 18% at 50% 76%, #000 28%, transparent 95%);
+      mask-image: radial-gradient(ellipse 24% 18% at 50% 76%, #000 28%, transparent 95%);
+      transform-origin: 50% 62%;
+    }
+
+    .fig.in {
+      clip-path: inset(0 0 100% 0);
+      animation: wipe 1.05s cubic-bezier(.7,0,.25,1) forwards;
+    }
+
+    @keyframes wipe {
+      from { clip-path: inset(0 0 100% 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+
+    #scan {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      top: 0;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, #fff 25%, #fff 75%, transparent);
+      box-shadow: 0 0 22px 6px rgba(255,255,255,.55), 0 0 60px 18px rgba(214,226,255,.35);
+      z-index: 4;
+    }
+
+    #scan.go {
+      animation: scan 1.05s cubic-bezier(.7,0,.25,1) forwards;
+    }
+
+    @keyframes scan {
+      0% { top: 0; opacity: 1; }
+      92% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* Hotspots */
+    #hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      transition: opacity .35s ease;
+    }
+
+    #modelWrap:not(.full) #hotspots {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hotspot {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      margin: -13px 0 0 -13px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.25);
+      border: 1px solid #fff;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      transition: transform .25s cubic-bezier(.2,.8,.2,1);
+    }
+
+    #modelWrap:not(.full) .hotspot {
+      pointer-events: none;
+    }
+
+    .hotspot::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.85);
+      animation: ping 2.4s ease-out infinite;
+    }
+
+    @keyframes ping {
+      0% { transform: scale(.6); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    .hotspot::after {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .hotspot:hover {
+      transform: scale(1.18);
+    }
+
+    .hotspot .tip {
+      position: absolute;
+      left: 34px;
+      top: 50%;
+      transform: translate(-6px, -50%);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(30,30,34,.55);
+      border: 1px solid rgba(255,255,255,.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-2);
+      transition: opacity .22s ease, transform .22s ease;
+      box-shadow: 0 8px 20px -8px rgba(0,0,0,.45);
+    }
+
+    .hotspot .tip strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .hotspot:hover .tip {
+      opacity: 1;
+      transform: translate(0, -50%);
+    }
+
+    /* Logo */
+    #logo {
+      position: absolute;
+      left: 30px;
+      top: 22px;
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      z-index: 20;
+    }
+
+    #logo .mark {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 46px;
+      line-height: 1;
+      letter-spacing: -.02em;
+    }
+
+    #logo .sub {
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: .06em;
+      color: var(--ink-2);
+    }
+
+    /* Tabs */
+    #tabs {
+      left: 410px;
+      top: 22px;
+      width: 720px;
+      height: 54px;
+      border-radius: 30px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      z-index: 20;
+    }
+
+    #tabInd {
+      position: absolute;
+      top: 4px;
+      height: 44px;
+      border-radius: 24px;
+      transition: left .55s cubic-bezier(.7,0,.2,1), width .55s cubic-bezier(.7,0,.2,1);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .tab {
+      flex: 1;
+      height: 44px;
+      border-radius: 24px;
+      font-size: 16px;
+      font-weight: 400;
+      letter-spacing: .05em;
+      color: var(--ink-2);
+      position: relative;
+      z-index: 1;
+      transition: color .3s ease;
+    }
+
+    .tab:hover,
+    .tab.on {
+      color: #fff;
+    }
+
+    /* Top right icon buttons */
+    #icons {
+      position: absolute;
+      right: 28px;
+      top: 24px;
+      display: flex;
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .icobtn {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 18px 40px -18px rgba(0,0,0,.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .25s, box-shadow .25s, transform .2s;
+    }
+
+    .icobtn:hover {
+      background: rgba(255,255,255,.16);
+      box-shadow: var(--glow);
+    }
+
+    .icobtn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .icobtn.fav-on #heartSvg path {
+      fill: #fff;
+    }
+
+    .badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 10px;
+      background: #fff;
+      color: #1f1e22;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(0);
+      transition: transform .35s cubic-bezier(.3,1.8,.5,1);
+      pointer-events: none;
+    }
+
+    .badge.show {
+      transform: scale(1);
+    }
+
+    .badge.bump {
+      animation: bump .38s cubic-bezier(.3,1.8,.5,1);
+    }
+
+    @keyframes bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.45); }
+      100% { transform: scale(1); }
+    }
+
+    /* More menu */
+    #moreMenu {
+      right: 28px;
+      top: 84px;
+      width: 210px;
+      padding: 8px;
+      border-radius: 18px;
+      transform-origin: top right;
+      transform: scale(.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #moreMenu.open {
+      transform: scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #moreMenu button {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 14px;
+      color: var(--ink-2);
+      transition: background .2s, color .2s;
+    }
+
+    #moreMenu button:hover {
+      background: rgba(255,255,255,.14);
+      color: #fff;
+    }
+
+    /* Profile card */
+    #profile {
+      left: 24px;
+      top: 96px;
+      width: 476px;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 16px;
+      z-index: 12;
+    }
+
+    #avatar {
+      position: relative;
+      overflow: hidden;
+      width: 98px;
+      height: 98px;
+      flex-shrink: 0;
+      border-radius: 18px;
+      border: 1.5px solid rgba(255,255,255,.85);
+      box-shadow: 0 0 18px rgba(255,255,255,.28), inset 0 1px 0 rgba(255,255,255,.35);
+      background-color: rgba(255,255,255,.08);
+    }
+
+    .prof-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prof-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #charName {
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-radius: 8px;
+      padding: 1px 2px;
+      margin: -1px -2px;
+      transition: background .2s, box-shadow .2s, padding .2s;
+      user-select: text;
+    }
+
+    #charName[contenteditable="true"] {
+      outline: none;
+      box-shadow: 0 0 0 1px #fff;
+      background: rgba(255,255,255,.14);
+      padding: 1px 8px;
+      margin: -1px -2px;
+      overflow: visible;
+    }
+
+    .mini-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-2);
+      transition: background .2s, color .2s, transform .5s cubic-bezier(.2,.7,.2,1), box-shadow .2s;
+    }
+
+    .mini-btn:hover {
+      color: #fff;
+      background: rgba(255,255,255,.14);
+    }
+
+    .mini-btn.glass-round {
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      color: #fff;
+    }
+
+    .mini-btn.glass-round:hover {
+      box-shadow: var(--glow);
+    }
+
+    .mini-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .prof-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 16px;
+      color: var(--ink-2);
+    }
+
+    .prof-meta .sep {
+      width: 1px;
+      height: 16px;
+      background: var(--line);
+    }
+
+    .gender-sw {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.28);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .gender-sw button {
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .02em;
+      color: var(--ink-2);
+      transition: background .2s, color .2s, box-shadow .2s;
+      white-space: nowrap;
+    }
+
+    .gender-sw button:hover {
+      color: #fff;
+    }
+
+    .gender-sw button.on {
+      background: rgba(255,255,255,.26);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 0 10px rgba(255,255,255,.18);
+    }
+
+    .weather {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: default;
+    }
+
+    .weather svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .weather .wtip {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 10px);
+      transform: translate(-50%, -4px);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(30,30,34,.68);
+      border: 1px solid rgba(255,255,255,.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 12px;
+      color: #fff;
+      transition: opacity .2s, transform .2s;
+      z-index: 25;
+    }
+
+    .weather:hover .wtip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Style menu */
+    #side {
+      left: 24px;
+      top: 236px;
+      width: 172px;
+      height: 470px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: transform .6s cubic-bezier(.7,0,.2,1);
+      z-index: 10;
+    }
+
+    #side.hide {
+      transform: translateX(-240px);
+    }
+
+    #sideInd {
+      position: absolute;
+      left: 9px;
+      width: 152px;
+      height: 54px;
+      border-radius: 16px;
+      transition: top .45s cubic-bezier(.7,0,.2,1);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .side-btn {
+      position: relative;
+      z-index: 1;
+      height: 54px;
+      border-radius: 16px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--ink-2);
+      transition: color .25s ease;
+    }
+
+    .side-btn svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .side-btn:hover,
+    .side-btn.on {
+      color: #fff;
+    }
+
+    /* Randomize button */
+    #rand {
+      left: 24px;
+      top: 722px;
+      width: 220px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 15px;
+      transition: transform .6s cubic-bezier(.7,0,.2,1), background .25s, box-shadow .25s;
+      z-index: 10;
+    }
+
+    #rand:hover {
+      background: rgba(255,255,255,.14);
+      box-shadow: var(--glow);
+    }
+
+    #rand.hide {
+      transform: translateX(-280px);
+    }
+
+    #rand svg {
+      width: 18px;
+      height: 18px;
+      transition: transform .8s cubic-bezier(.2,.7,.2,1);
+    }
+
+    /* Right panel */
+    #panel {
+      left: 1112px;
+      top: 96px;
+      width: 464px;
+      height: 680px;
+      padding: 22px 18px 18px;
+      overflow: hidden;
+      z-index: 12;
+    }
+
+    .view {
+      position: absolute;
+      inset: 22px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      opacity: 1;
+      transform: translateX(0);
+      transition: transform .55s cubic-bezier(.7,0,.2,1), opacity .4s ease;
+    }
+
+    .view:not(.on) {
+      opacity: 0;
+      transform: translateX(30px);
+      pointer-events: none;
+    }
+
+    .vhead {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .vhead h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      line-height: 1.1;
+    }
+
+    .vhead span {
+      font-size: 12px;
+      color: var(--ink-3);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Category chips */
+    #cats {
+      display: flex;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .cat {
+      width: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cat .tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-2);
+      transition: box-shadow .25s, background .25s, color .25s, transform .2s;
+    }
+
+    .cat .tile svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .cat .lbl {
+      font-size: 12px;
+      color: var(--ink-2);
+      transition: color .25s;
+    }
+
+    .cat:hover .tile {
+      background: rgba(255,255,255,.16);
+      color: #fff;
+    }
+
+    .cat.on .tile {
+      box-shadow: var(--glow);
+      background: rgba(255,255,255,.18);
+      color: #fff;
+    }
+
+    .cat.on .lbl {
+      color: #fff;
+    }
+
+    /* Outfit grid */
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      height: 296px;
+      margin-top: 12px;
+      flex-shrink: 0;
+      align-content: start;
+    }
+
+    .card {
+      position: relative;
+      height: 142px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .3s cubic-bezier(.2,.7,.2,1), opacity .3s ease, box-shadow .25s ease;
+    }
+
+    .card .im {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -20%;
+      right: -20%;
+      background-position: center top;
+      background-size: auto 104%;
+      background-repeat: no-repeat;
+      transition: transform .35s cubic-bezier(.2,.7,.2,1);
+    }
+
+    .card .tag {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(22,21,25,.62);
+      border: 1px solid rgba(255,255,255,.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transform: translateY(12px);
+      opacity: 0;
+      transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+    }
+
+    .card:hover .im {
+      transform: scale(1.06);
+    }
+
+    .card:hover .tag {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .card.on {
+      box-shadow: var(--glow), 0 0 0 3px rgba(255,255,255,.25);
+    }
+
+    .card.roulette {
+      box-shadow: 0 0 0 2px #fff, 0 0 22px rgba(255,255,255,.65);
+      transform: translateY(-3px) scale(1.03);
+      z-index: 2;
+    }
+
+    .card.out {
+      opacity: 0;
+      transform: scale(.85);
+      pointer-events: none;
+    }
+
+    .card.enter {
+      animation: cardEnter .5s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(14px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card .fav-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(24,23,28,.55);
+      border: 1px solid rgba(255,255,255,.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(0);
+      transition: transform .35s cubic-bezier(.3,1.8,.5,1);
+      pointer-events: none;
+    }
+
+    .card .fav-dot svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .card.fav .fav-dot {
+      transform: scale(1);
+    }
+
+    /* Accordion */
+    #acc {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    #acc::-webkit-scrollbar {
+      display: none;
+    }
+
+    .acc-row {
+      border-radius: 12px;
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .acc-head {
+      width: 100%;
+      height: 41px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .acc-head .left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .acc-head .cnt {
+      font-size: 13px;
+      color: var(--ink-3);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .acc-head .chev {
+      width: 16px;
+      height: 16px;
+      color: var(--ink-2);
+      transition: transform .35s cubic-bezier(.7,0,.2,1);
+    }
+
+    .acc-row.open .acc-head .chev {
+      transform: rotate(180deg);
+    }
+
+    .acc-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .4s cubic-bezier(.7,0,.2,1);
+    }
+
+    .acc-row.open .acc-body {
+      grid-template-rows: 1fr;
+    }
+
+    .acc-inner {
+      overflow: hidden;
+    }
+
+    .acc-items {
+      padding: 0 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .acc-empty {
+      font-size: 13px;
+      color: var(--ink-3);
+      padding: 2px 0;
+    }
+
+    .piece {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    .piece .p-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .piece .p-name {
+      color: #fff;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .piece .p-col {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .piece .p-price {
+      color: #fff;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .add-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: rgba(255,255,255,.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background .2s, color .2s, transform .2s;
+    }
+
+    .add-btn:hover {
+      background: rgba(255,255,255,.2);
+    }
+
+    .add-btn.in {
+      background: #fff;
+      color: #1f1e22;
+      border-color: #fff;
+    }
+
+    .add-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Sliders */
+    .sl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sl-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sl-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+
+    .sl-label strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    input[type="range"].vell-sl {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #fff var(--p, 50%), rgba(255,255,255,.28) var(--p, 50%));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].vell-sl::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      border: 5px solid rgba(255,255,255,.35);
+      box-shadow: 0 0 14px rgba(255,255,255,.6);
+      background-clip: padding-box;
+      cursor: pointer;
+      transition: transform .15s;
+    }
+
+    input[type="range"].vell-sl::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].vell-sl::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      border: 5px solid rgba(255,255,255,.35);
+      box-shadow: 0 0 14px rgba(255,255,255,.6);
+      cursor: pointer;
+    }
+
+    /* Tune / Options / Swatches */
+    .swatches {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.35);
+      transition: box-shadow .2s, transform .2s;
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch.on {
+      box-shadow: 0 0 0 3px #fff, 0 0 14px rgba(255,255,255,.4);
+    }
+
+    .sec-label {
+      font-size: 13px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 10px;
+    }
+
+    .opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .opt {
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 14px;
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      transition: box-shadow .2s, background .2s, color .2s;
+    }
+
+    .opt:hover {
+      background: rgba(255,255,255,.15);
+      color: #fff;
+    }
+
+    .opt.on {
+      box-shadow: var(--glow);
+      background: rgba(255,255,255,.16);
+      color: #fff;
+    }
+
+    /* DNA View */
+    #dnaHelixWrap {
+      display: flex;
+      justify-content: center;
+      padding: 16px 0 22px;
+    }
+
+    #dnaRows {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 24px;
+    }
+
+    .dna-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 54px;
+      font-size: 15px;
+      border-top: 1px solid rgba(255,255,255,.16);
+    }
+
+    .dna-row:last-child {
+      border-bottom: 1px solid rgba(255,255,255,.16);
+    }
+
+    .dna-row .k {
+      color: var(--ink-3);
+    }
+
+    .dna-row .v {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .outline-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      border: 1.5px solid #fff;
+      background: transparent;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: .04em;
+      transition: background .25s, color .25s, box-shadow .25s;
+      margin-top: auto;
+    }
+
+    .outline-btn:hover {
+      background: #fff;
+      color: #1f1e22;
+      box-shadow: 0 0 20px rgba(255,255,255,.45);
+    }
+
+    /* Body View */
+    .body-sec {
+      margin-top: 28px;
+    }
+
+    /* Personality View */
+    #radarWrap {
+      display: flex;
+      justify-content: center;
+      margin: 4px 0 18px;
+    }
+
+    #radarSvg text {
+      font-size: 11px;
+      fill: var(--ink-2);
+      font-family: Figtree, system-ui, sans-serif;
+    }
+
+    /* Story View */
+    #storyBox {
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #fff;
+      min-height: 220px;
+      margin-top: 6px;
+    }
+
+    #storyCaret {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: #fff;
+      vertical-align: -0.15em;
+      margin-left: 2px;
+      animation: blink .8s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* Bottom Control Bar */
+    #ctrl {
+      left: 504px;
+      top: 742px;
+      width: 592px;
+      height: 54px;
+      border-radius: 18px;
+      padding: 0 5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 15;
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 17px;
+      color: #fff;
+      transition: background .2s, box-shadow .2s, opacity .2s;
+    }
+
+    .ctrl-btn svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,.14);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    #poseBtn {
+      box-shadow: var(--glow);
+      background: rgba(255,255,255,.14);
+    }
+
+    /* Realism Panel */
+    #real {
+      left: 24px;
+      top: 796px;
+      width: 452px;
+      height: 88px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 15;
+    }
+
+    .real-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+    }
+
+    .real-top strong {
+      font-weight: 600;
+    }
+
+    .real-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* Filter Panel */
+    #filt {
+      left: 494px;
+      top: 796px;
+      width: 640px;
+      height: 88px;
+      padding: 0 14px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 16;
+    }
+
+    .filt-left {
+      position: relative;
+      width: 156px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filt-left .title {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    #filtBtn {
+      width: 156px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      transition: background .2s, box-shadow .2s;
+    }
+
+    #filtBtn:hover {
+      background: rgba(255,255,255,.16);
+    }
+
+    #filtBtn svg {
+      width: 16px;
+      height: 16px;
+      transition: transform .25s ease;
+    }
+
+    #filtBtn.open svg {
+      transform: rotate(180deg);
+    }
+
+    #filtDrop {
+      position: absolute;
+      left: 0;
+      bottom: 46px;
+      width: 156px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(34,32,38,.72);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: 0 18px 40px -12px rgba(0,0,0,.5);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 0;
+      transform: translateY(8px) scale(.96);
+      pointer-events: none;
+      transition: opacity .2s ease, transform .25s cubic-bezier(.2,.8,.2,1);
+      z-index: 40;
+    }
+
+    #filtDrop.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    #filtDrop button {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      text-align: left;
+      font-size: 13px;
+      color: var(--ink-2);
+      transition: background .2s, color .2s;
+    }
+
+    #filtDrop button:hover,
+    #filtDrop button.on {
+      background: rgba(255,255,255,.16);
+      color: #fff;
+    }
+
+    #filtThumbs {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: visible;
+    }
+
+    #filtThumbs.nudge {
+      animation: nudgeRow .35s cubic-bezier(.2,.8,.2,1);
+    }
+
+    @keyframes nudgeRow {
+      from { transform: translateX(-14px); opacity: .7; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .fthumb {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      flex-shrink: 0;
+      background-color: #aeb1b5;
+      transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s;
+    }
+
+    .fthumb:hover {
+      transform: translateY(-3px);
+    }
+
+    .fthumb.on {
+      box-shadow: var(--glow);
+    }
+
+    .fthumb .face {
+      position: absolute;
+      inset: 0;
+    }
+
+    .fthumb i {
+      position: absolute;
+      inset: 0;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    #filtNext {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--glass-2);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      line-height: 1;
+      transition: background .2s, box-shadow .2s;
+    }
+
+    #filtNext:hover {
+      background: rgba(255,255,255,.2);
+      box-shadow: var(--glow);
+    }
+
+    /* Save button */
+    #save {
+      left: 1302px;
+      top: 796px;
+      width: 274px;
+      height: 88px;
+      padding: 14px;
+      z-index: 15;
+    }
+
+    #saveBtn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      border: 1.5px solid #fff;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: .06em;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255,255,255,.35), inset 0 0 14px rgba(255,255,255,.15);
+      overflow: hidden;
+      transition: background .25s, color .25s, box-shadow .25s;
+    }
+
+    #saveBtn:hover {
+      background: #fff;
+      color: #1d1c20;
+      box-shadow: 0 0 26px rgba(255,255,255,.65);
+    }
+
+    #saveBtn::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: -60%;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent);
+      transform: skewX(-24deg);
+      pointer-events: none;
+    }
+
+    #saveBtn.shine::after {
+      animation: shine .9s cubic-bezier(.2,.7,.2,1);
+    }
+
+    @keyframes shine {
+      from { left: -60%; }
+      to { left: 135%; }
+    }
+
+    /* Library drawer */
+    #lib {
+      left: 504px;
+      top: 560px;
+      width: 592px;
+      height: 170px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      z-index: 18;
+      transform: translateY(20px) scale(.97);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform .4s cubic-bezier(.2,.8,.2,1), opacity .35s ease;
+    }
+
+    #lib.open {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #libRow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #libRow::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lib-empty {
+      font-size: 14px;
+      color: var(--ink-3);
+      width: 100%;
+      text-align: center;
+    }
+
+    .lib-card {
+      position: relative;
+      width: 72px;
+      height: 104px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform .25s, box-shadow .25s;
+    }
+
+    .lib-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--glow);
+    }
+
+    .lib-card.pop {
+      animation: libPop .4s cubic-bezier(.3,1.5,.5,1) both;
+    }
+
+    @keyframes libPop {
+      from { transform: scale(.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .lib-card .im {
+      position: absolute;
+      inset: 0;
+      background-position: center bottom;
+      background-size: contain;
+      background-repeat: no-repeat;
+    }
+
+    /* Flyer clone */
+    .flyer {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      background-position: center bottom;
+      background-size: contain;
+      background-repeat: no-repeat;
+      border-radius: 12px;
+      transition: left .8s cubic-bezier(.7,0,.2,1), top .8s cubic-bezier(.7,0,.2,1), width .8s cubic-bezier(.7,0,.2,1), height .8s cubic-bezier(.7,0,.2,1), opacity .8s ease;
+    }
+
+    /* Toast */
+    #toast {
+      position: absolute;
+      left: 50%;
+      top: 96px;
+      transform: translate(-50%, -20px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(34,32,38,.58);
+      border: 1px solid rgba(255,255,255,.35);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 16px 36px -12px rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      white-space: nowrap;
+      transition: transform .35s cubic-bezier(.3,1.4,.5,1), opacity .25s ease;
+      z-index: 60;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #toast svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed scene layers -->
+  <div id="scene">
+    <div id="grade">
+      <div id="bg"></div>
+      <div id="tint"></div>
+    </div>
+    <div id="vignette"></div>
+  </div>
+
+  <!-- 1600x900 scaled stage -->
+  <div id="stage">
+    <!-- Model -->
+    <div id="modelWrap" class="full">
+      <div id="shadow"></div>
+      <div id="modelInner">
+        <div id="breath">
+          <div id="modelStage">
+            <div id="hairBack" class="body-fx"></div>
+            <div id="figs"></div>
+            <div id="faceFx" class="face-fx"></div>
+            <div id="bodyFx" class="body-fx"></div>
+          </div>
+          <div id="scan"></div>
+          <div id="hotspots"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logo -->
+    <div id="logo">
+      <span class="mark">VELL</span>
+      <span class="sub">CREATE A VELL</span>
+    </div>
+
+    <!-- Tabs -->
+    <div id="tabs" class="glass">
+      <div id="tabInd" class="pill-on"></div>
+      <button class="tab" data-tab="dna">DNA</button>
+      <button class="tab" data-tab="body">BODY</button>
+      <button class="tab on" data-tab="style">STYLE</button>
+      <button class="tab" data-tab="personality">PERSONALITY</button>
+      <button class="tab" data-tab="story">STORY</button>
+    </div>
+
+    <!-- Top-right icon buttons -->
+    <div id="icons">
+      <button class="icobtn" id="cartBtn" aria-label="Cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>
+          <path d="M3 4h2l2.4 10.6a1.5 1.5 0 0 0 1.5 1.2h7.8a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/>
+        </svg>
+        <span class="badge" id="cartBadge">0</span>
+      </button>
+      <button class="icobtn" id="heartBtn" aria-label="Favourites">
+        <svg id="heartSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5s-7.5-4.8-9.3-9.3C1.4 7.8 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.4 0 5.6 3.3 4.3 6.7-1.8 4.5-9.3 9.3-9.3 9.3z"/>
+        </svg>
+        <span class="badge" id="favBadge">0</span>
+      </button>
+      <button class="icobtn" id="bagBtn" aria-label="Library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 8h14l-1.1 11.2a1.5 1.5 0 0 1-1.5 1.3H7.6a1.5 1.5 0 0 1-1.5-1.3L5 8z"/>
+          <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+        </svg>
+        <span class="badge" id="libBadge">0</span>
+      </button>
+      <button class="icobtn" id="moreBtn" aria-label="More">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- More menu -->
+    <div id="moreMenu" class="glass">
+      <button data-toast="Share link copied">Share look</button>
+      <button data-toast="Exported 4K render">Export render</button>
+      <button data-toast="Duplicated as new VELL">Duplicate</button>
+      <button data-toast="Settings saved">Settings</button>
+    </div>
+
+    <!-- Profile card -->
+    <div id="profile" class="glass">
+      <div id="avatar"><div id="avatarFaceFx" class="face-fx"></div></div>
+      <div class="prof-info">
+        <div class="prof-top">
+          <span id="charName" spellcheck="false">Han Seo-yeon</span>
+          <button class="mini-btn" id="editNameBtn" aria-label="Edit name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </button>
+          <button class="mini-btn glass-round" id="shuffleBtn" aria-label="Shuffle identity">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-15.4-6.4L3 8"/><path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 15.4 6.4L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+        </div>
+        <div class="prof-meta">
+          <span id="metaAge">23</span>
+          <span class="sep"></span>
+          <span id="metaCity">Seoul, KR</span>
+          <span class="sep"></span>
+          <div class="weather">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 17 11a3.5 3.5 0 0 1 .5 8z"/>
+            </svg>
+            <span id="metaTemp">14°C</span>
+            <div class="wtip">Overcast · soft daylight</div>
+          </div>
+          <div class="gender-sw" id="genderSw" role="group" aria-label="Switch model">
+            <button type="button" class="on" data-gender="female">Woman</button>
+            <button type="button" data-gender="male">Man</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Style menu -->
+    <div id="side" class="glass">
+      <div id="sideInd" class="pill-on"></div>
+    </div>
+
+    <!-- Randomize button -->
+    <button id="rand" class="glass">
+      <svg id="randIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-15.4-6.4L3 8"/><path d="M3 3v5h5"/>
+        <path d="M3 12a9 9 0 0 0 15.4 6.4L21 16"/><path d="M16 16h5v5"/>
+      </svg>
+      <span>Randomize VELL</span>
+    </button>
+
+    <!-- Right panel -->
+    <div id="panel" class="glass">
+      <!-- Outfits view -->
+      <div class="view on" id="v-outfits">
+        <div class="vhead">
+          <h3>OUTFITS</h3>
+          <span id="lookCount">8 looks</span>
+        </div>
+        <div id="cats"></div>
+        <div id="grid"></div>
+        <div id="acc"></div>
+      </div>
+
+      <!-- Tune view -->
+      <div class="view" id="v-tune">
+        <div class="vhead">
+          <h3 id="tuneTitle">FACE</h3>
+          <span>changes re-render the model</span>
+        </div>
+        <div id="tuneContent"></div>
+      </div>
+
+      <!-- DNA view -->
+      <div class="view" id="v-dna">
+        <div class="vhead">
+          <h3>DNA</h3>
+          <span>identity seed</span>
+        </div>
+        <div id="dnaHelixWrap">
+          <svg id="helixSvg" width="300" height="120" viewBox="0 0 300 120"></svg>
+        </div>
+        <div id="dnaRows"></div>
+        <button class="outline-btn" id="reseedBtn">Re-seed identity</button>
+      </div>
+
+      <!-- Body view -->
+      <div class="view" id="v-body">
+        <div class="vhead">
+          <h3>BODY</h3>
+          <span>proportions & framing</span>
+        </div>
+        <div class="sl-group">
+          <div class="sl-block">
+            <div class="sl-label"><span>Height (cm)</span><strong id="heightVal">168</strong></div>
+            <input type="range" class="vell-sl" id="heightSl" min="150" max="185" value="168" />
+          </div>
+          <div class="sl-block">
+            <div class="sl-label"><span>Build</span><strong id="buildVal">50</strong></div>
+            <input type="range" class="vell-sl" id="buildSl" min="0" max="100" value="50" />
+          </div>
+        </div>
+        <div class="body-sec">
+          <div class="sec-label">Posture</div>
+          <div class="opts" id="postureOpts"></div>
+        </div>
+        <div class="body-sec">
+          <div class="sec-label">Framing</div>
+          <div class="opts" id="framingOpts"></div>
+        </div>
+      </div>
+
+      <!-- Personality view -->
+      <div class="view" id="v-personality">
+        <div class="vhead">
+          <h3>PERSONALITY</h3>
+          <span>pick up to 3</span>
+        </div>
+        <div class="opts" id="traitOpts" style="margin-bottom: 10px;"></div>
+        <div id="radarWrap">
+          <svg id="radarSvg" width="250" height="210" viewBox="0 0 250 210"></svg>
+        </div>
+        <div class="sl-group" style="gap: 14px; margin-top: auto;">
+          <div class="sl-block">
+            <div class="sl-label"><span>Openness</span><strong id="openVal">72</strong></div>
+            <input type="range" class="vell-sl" id="openSl" min="0" max="100" value="72" />
+          </div>
+          <div class="sl-block">
+            <div class="sl-label"><span>Energy</span><strong id="energyVal">60</strong></div>
+            <input type="range" class="vell-sl" id="energySl" min="0" max="100" value="60" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Story view -->
+      <div class="view" id="v-story">
+        <div class="vhead">
+          <h3>STORY</h3>
+          <span>auto-written from your choices</span>
+        </div>
+        <div id="storyBox"><span id="storyText"></span><span id="storyCaret"></span></div>
+        <button class="outline-btn" id="rewriteBtn">Rewrite story</button>
+      </div>
+    </div>
+
+    <!-- Library drawer -->
+    <div id="lib" class="glass">
+      <div class="vhead">
+        <h3>LIBRARY</h3>
+        <span id="libCount">0 saved</span>
+      </div>
+      <div id="libRow">
+        <div class="lib-empty">Save a look to start your library.</div>
+      </div>
+    </div>
+
+    <!-- Control bar -->
+    <div id="ctrl" class="glass">
+      <button class="ctrl-btn" id="undoBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+        </svg>
+        <span>Undo</span>
+      </button>
+      <button class="ctrl-btn" id="redoBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>
+        </svg>
+        <span>Redo</span>
+      </button>
+      <button class="ctrl-btn" id="poseBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.2"/><path d="M12 8v6m0 0l-3.5 6m3.5-6l3.5 6M7 11l5-1 5 1"/>
+        </svg>
+        <span id="poseLabel">Full</span>
+      </button>
+      <button class="ctrl-btn" id="resetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        <span>Reset</span>
+      </button>
+    </div>
+
+    <!-- Realism -->
+    <div id="real" class="glass">
+      <div class="real-top">
+        <span>Realism</span>
+        <strong id="realVal">75%</strong>
+      </div>
+      <input type="range" class="vell-sl" id="realSl" min="0" max="100" value="75" />
+      <div class="real-ends">
+        <span>Stylized</span>
+        <span>Hyper Realistic</span>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div id="filt" class="glass">
+      <div class="filt-left">
+        <span class="title">Filter</span>
+        <button id="filtBtn">
+          <span id="filtName">Daylight</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+        <div id="filtDrop"></div>
+      </div>
+      <div id="filtThumbs"></div>
+      <button id="filtNext" aria-label="Next filter">›</button>
+    </div>
+
+    <!-- Save -->
+    <div id="save" class="glass">
+      <button id="saveBtn">SAVE TO LIBRARY</button>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+      <span id="toastMsg"></span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const CDN = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/';
+      const H = (file, w) => 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURIComponent(CDN + file) + '&w=' + w + '&q=85';
+      const lookUrl = (look, w) => look.local ? look.local : H(look.file, w);
+      const cropInfo = (look) => look.gender === 'male'
+        ? { x: 312.5, y: -8, s: 225, w: 850, h: 1280 }
+        : { x: 500, y: 46, s: 360, w: 1360, h: 2048 };
+
+      const BG_FILE = 'hf_20261112_034551_6394b127-5366-40a8-9c82-3c416f1161f1.png';
+
+      const LOOKS = [
+        {
+          name: 'Denim Maxi',
+          cat: 'everyday',
+          file: 'hf_20261112_034542_a6430ecf-9862-412c-8ef6-5745115bd78c.png',
+          pieces: {
+            tops: [['Ribbed crop tank', 'Charcoal', 38]],
+            bottoms: [['Washed denim maxi skirt', 'Light wash', 96]],
+            full: [],
+            shoes: [['Knee-high leather boots', 'Black', 210]],
+            acc: [['Leather belt', 'Black', 42], ['Gold hoops', '14k', 64]]
+          }
+        },
+        {
+          name: 'Cloud Set',
+          cat: 'everyday',
+          file: 'hf_20261112_034738_73282737-acc8-41e9-a822-96c663e27b6c.png',
+          pieces: {
+            tops: [['Half-zip sweatshirt', 'Oat', 74]],
+            bottoms: [['Wide sweatpants', 'Oat', 68]],
+            full: [],
+            shoes: [['Chunky sneakers', 'White', 120]],
+            acc: [['Gold hoops', '14k', 64]]
+          }
+        },
+        {
+          name: 'Library Knit',
+          cat: 'everyday',
+          file: 'hf_20261112_034742_9a8a92fd-79ae-4163-9ffa-14ae2a68717f.png',
+          pieces: {
+            tops: [['Cable-knit cardigan', 'Cream', 112], ['Cotton tee', 'White', 24]],
+            bottoms: [['Pleated wide trousers', 'Heather grey', 98]],
+            full: [],
+            shoes: [['Penny loafers', 'Brown', 150]],
+            acc: []
+          }
+        },
+        {
+          name: 'Lilac Run',
+          cat: 'athletic',
+          file: 'hf_20261112_034735_4e352e03-ad2b-44d1-9fcf-4b5b9454dc55.png',
+          pieces: {
+            tops: [['Zip training jacket', 'Lilac', 88], ['Sports crop top', 'Lilac', 44]],
+            bottoms: [['High-rise leggings', 'Lilac', 72]],
+            full: [],
+            shoes: [['Running sneakers', 'White', 140]],
+            acc: []
+          }
+        },
+        {
+          name: 'Satin Night',
+          cat: 'sleep',
+          file: 'hf_20261112_034738_aeb8ea57-6399-4f3c-b54a-4a57d0bd971e.png',
+          pieces: {
+            tops: [['Satin pyjama shirt', 'Powder blue', 66]],
+            bottoms: [['Satin pyjama trousers', 'Powder blue', 58]],
+            full: [],
+            shoes: [['Fluffy slippers', 'Ivory', 34]],
+            acc: []
+          }
+        },
+        {
+          name: 'Night Suit',
+          cat: 'formal',
+          file: 'hf_20261112_034736_aace5c5f-8c14-4b00-83ba-744dbad2e337.png',
+          pieces: {
+            tops: [['Oversized blazer', 'Black', 240], ['Silk camisole', 'Ivory', 82]],
+            bottoms: [['Straight suit trousers', 'Black', 160]],
+            full: [],
+            shoes: [['Pointed heels', 'Black', 190]],
+            acc: []
+          }
+        },
+        {
+          name: 'Sage Slip',
+          cat: 'party',
+          file: 'hf_20261112_034735_3d9fb69e-b4e0-49f7-a2d4-e592bd616c27.png',
+          pieces: {
+            tops: [],
+            bottoms: [],
+            full: [['Satin slip midi dress', 'Sage', 180]],
+            shoes: [['Strappy sandals', 'Silver', 130]],
+            acc: [['Fine chain necklace', 'Silver', 56]]
+          }
+        },
+        {
+          name: 'Bomber Cargo',
+          cat: 'street',
+          file: 'hf_20261112_034740_3e3c5ad7-689b-46a2-8e09-c7d36a569b9c.png',
+          pieces: {
+            tops: [['Leather bomber', 'Black', 260], ['Crop tee', 'White', 22]],
+            bottoms: [['Parachute cargo pants', 'Khaki', 94]],
+            full: [],
+            shoes: [['Platform sneakers', 'Black', 150]],
+            acc: []
+          }
+        },
+        {
+          name: 'Studio Knit',
+          cat: 'everyday',
+          gender: 'male',
+          local: '/assets/models/male_knit.png',
+          pieces: {
+            tops: [['Cable-knit cardigan', 'Cream', 124], ['Crew-neck tee', 'White', 28]],
+            bottoms: [['Pleated wool trousers', 'Charcoal', 112]],
+            full: [],
+            shoes: [['Leather sneakers', 'White', 135]],
+            acc: []
+          }
+        },
+        {
+          name: 'Leather Denim',
+          cat: 'street',
+          gender: 'male',
+          local: '/assets/models/male_denim.png',
+          pieces: {
+            tops: [['Leather blouson jacket', 'Black', 285], ['Cotton tee', 'Heather grey', 26]],
+            bottoms: [['Straight relaxed jeans', 'Light wash', 98]],
+            full: [],
+            shoes: [['Leather derby shoes', 'Black', 195]],
+            acc: [['Leather belt', 'Black', 46]]
+          }
+        },
+        {
+          name: 'Tailored Suit',
+          cat: 'formal',
+          gender: 'male',
+          local: '/assets/models/male_suit.png',
+          pieces: {
+            tops: [['Wool single-breasted blazer', 'Black', 270], ['Silk-cotton knit tee', 'Ivory', 68]],
+            bottoms: [['Tailored suit trousers', 'Black', 165]],
+            full: [],
+            shoes: [['Penny loafers', 'Black', 190]],
+            acc: []
+          }
+        },
+        {
+          name: 'Slate Run',
+          cat: 'athletic',
+          gender: 'male',
+          local: '/assets/models/male_athletic.png',
+          pieces: {
+            tops: [['Half-zip tech pullover', 'Slate blue', 94]],
+            bottoms: [['Tapered joggers', 'Slate blue', 76]],
+            full: [],
+            shoes: [['Minimal running sneakers', 'White', 145]],
+            acc: []
+          }
+        }
+      ];
+      LOOKS.forEach(l => { if (!l.gender) l.gender = 'female'; });
+
+      const FILTERS = [
+        { name: 'Daylight', f: 'none', t: 'transparent' },
+        { name: 'Soft Film', f: 'contrast(.92) saturate(.85) brightness(1.06)', t: 'linear-gradient(180deg, rgba(255,226,214,.35), rgba(180,200,220,.35))' },
+        { name: 'Cool Studio', f: 'saturate(.9) brightness(1.06) contrast(1.04)', t: 'linear-gradient(180deg, rgba(150,190,255,.55), rgba(200,220,255,.3))' },
+        { name: 'Blue Hour', f: 'brightness(.82) contrast(1.1) saturate(1.1)', t: 'linear-gradient(180deg, rgba(70,60,170,.75), rgba(150,90,170,.55))' },
+        { name: 'Mono', f: 'grayscale(1) contrast(1.12) brightness(1.03)', t: 'transparent' },
+        { name: 'Golden Hour', f: 'saturate(1.1) brightness(1.02)', t: 'linear-gradient(180deg, rgba(255,180,90,.6), rgba(255,140,80,.4))' }
+      ];
+
+      const IDENTITIES = [
+        { name: 'Han Seo-yeon', age: 23, city: 'Seoul, KR', temp: '14°C' },
+        { name: 'Kim Ha-eun',   age: 22, city: 'Busan, KR', temp: '17°C' },
+        { name: 'Yoon Ji-woo',  age: 25, city: 'Seoul, KR', temp: '12°C' },
+        { name: 'Park Min-ji',  age: 24, city: 'Incheon, KR', temp: '13°C' },
+        { name: 'Lee Soo-ah',   age: 21, city: 'Daegu, KR', temp: '15°C' }
+      ];
+
+      const MALE_IDENTITIES = [
+        { name: 'Kim Do-hyun',   age: 24, city: 'Seoul, KR', temp: '14°C' },
+        { name: 'Lee Jun-seo',   age: 25, city: 'Busan, KR', temp: '16°C' },
+        { name: 'Park Min-ho',   age: 23, city: 'Seoul, KR', temp: '13°C' },
+        { name: 'Jung Seo-jun',  age: 26, city: 'Incheon, KR', temp: '12°C' },
+        { name: 'Choi Tae-young',age: 22, city: 'Daegu, KR', temp: '15°C' }
+      ];
+
+      const GROUPS = [
+        { key: 'tops', label: 'TOPS', x: 60, y: 24 },
+        { key: 'bottoms', label: 'BOTTOMS', x: 38, y: 47 },
+        { key: 'full', label: 'FULL BODY', x: 60, y: 38 },
+        { key: 'shoes', label: 'SHOES', x: 40, y: 95 },
+        { key: 'acc', label: 'ACCESSORIES', x: 56, y: 14 }
+      ];
+
+      const CATS = [
+        { id: 'all', label: 'All', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>' },
+        { id: 'everyday', label: 'Everyday', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 5l4 2 4-2 4 3-2.5 3.5-1.5-1V19H8v-8.5l-1.5 1L4 8l4-3z"/></svg>' },
+        { id: 'athletic', label: 'Athletic', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 16l4-1 5-6 3 2 4-3"/><path d="M4 16v3h16v-3"/><circle cx="14" cy="5.5" r="1.5"/></svg>' },
+        { id: 'sleep', label: 'Sleep', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>' },
+        { id: 'formal', label: 'Formal', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 4l3 5 3-5 4 2v13h-5v-8l-2 3-2-3v8H5V6l4-2z"/></svg>' },
+        { id: 'party', label: 'Party', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 4l1 4h4l1-4"/><path d="M10 8l-4 12h12L14 8"/></svg>' },
+        { id: 'street', label: 'Street', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 6a4 4 0 0 1 8 0l4 3-2 4-2-1v8H8v-8l-2 1-2-4 4-3z"/></svg>' }
+      ];
+
+      const SIDE_ITEMS = [
+        { id: 'face', label: 'Face', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="9.2" cy="10.2" r=".8" fill="currentColor"/><circle cx="14.8" cy="10.2" r=".8" fill="currentColor"/><path d="M9 14.5a4 4 0 0 0 6 0"/></svg>' },
+        { id: 'hair', label: 'Hair', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 17c0-7 2.5-12 7-12s7 5 7 12"/><path d="M7.5 14c1.2-3 2.7-4.5 4.5-4.5S15.3 11 16.5 14"/></svg>' },
+        { id: 'makeup', label: 'Makeup', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/><path d="M18.5 17.5l.8 2 .8-2 2-.8-2-.8-.8-2-.8 2-2 .8 2 .8z"/></svg>' },
+        { id: 'body', label: 'Body', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 8v6.5m0 0L8.5 21m3.5-6.5L15.5 21M7 11l5-1 5 1"/></svg>' },
+        { id: 'outfits', label: 'Outfits', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 5l4 2 4-2 4 3-2.5 3.5-1.5-1V19H8v-8.5l-1.5 1L4 8l4-3z"/></svg>' },
+        { id: 'accessories', label: 'Accessories', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 10l3-5h6l3 5-6 9-6-9z"/></svg>' },
+        { id: 'tattoos', label: 'Tattoos', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20c4-3.5 6-7 6-10a6 6 0 0 0-12 0c0 3 2 6.5 6 10z"/><path d="M12 8v6M9.5 11.5L12 13l2.5-1.5"/></svg>' },
+        { id: 'details', label: 'Details', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="rgba(38,36,40,.9)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="rgba(38,36,40,.9)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2" fill="rgba(38,36,40,.9)"/></svg>' }
+      ];
+
+      const TUNE_SPEC = {
+        face: {
+          title: 'FACE',
+          presets: ['Soft', 'Defined', 'Natural', 'Sculpted'],
+          sliders: [['Smile', 35], ['Jawline', 50], ['Freckles', 10]]
+        },
+        hair: {
+          title: 'HAIR',
+          swatches: ['#14110f', '#3b2a20', '#6b4a35', '#a07c5a', '#d9c3a1'],
+          presets: ['High bun', 'Low bun', 'Long straight', 'Bob', 'Ponytail'],
+          sliders: [['Volume', 60], ['Shine', 70]]
+        },
+        makeup: {
+          title: 'MAKEUP',
+          swatches: ['#e8b4a8', '#d98c8c', '#b5525e', '#8e3c4a'],
+          presets: ['No-makeup', 'Glass skin', 'Soft glam', 'Editorial'],
+          sliders: [['Blush', 30], ['Lip tint', 45], ['Glow', 55]]
+        },
+        accessories: {
+          title: 'ACCESSORIES',
+          multiLabel: 'Add items',
+          multi: ['Gold hoops', 'Silver chain', 'Shoulder bag', 'Sunglasses', 'Watch', 'Hair clip'],
+          sliders: []
+        },
+        tattoos: {
+          title: 'TATTOOS',
+          presets: ['None', 'Fine line', 'Floral', 'Script', 'Minimal dots'],
+          sliders: [['Opacity', 40]]
+        },
+        details: {
+          title: 'DETAILS',
+          presets: ['Studio', 'Natural', 'Cinematic'],
+          sliders: [['Skin texture', 70], ['Fabric detail', 80], ['Lighting softness', 60]]
+        }
+      };
+
+      const TRAITS = ['Curious', 'Bold', 'Calm', 'Witty', 'Romantic', 'Driven', 'Playful', 'Gentle', 'Creative', 'Loyal'];
+      const AXES = ['Openness', 'Energy', 'Warmth', 'Focus', 'Humour'];
+      const FRAMES = ['full', 'mid', 'portrait'];
+      const FRAME_LABELS = { full: 'Full', mid: 'Mid', portrait: 'Portrait' };
+      const FRAME_LONG = ['Full body', 'Mid shot', 'Portrait'];
+      const POSTURES = ['Relaxed', 'Confident', 'Editorial'];
+
+      // Preload all full-resolution images
+      const IMGS = LOOKS.map(l => {
+        const im = new Image();
+        im.src = lookUrl(l, 1000);
+        return im;
+      });
+
+      // State
+      const DEFAULTS = { look: 0, grade: 0, real: 75, height: 168, build: 50 };
+      let S = { ...DEFAULTS };
+      let history = [{ ...S }];
+      let hIdx = 0;
+
+      let activeGender = 'female';
+      const activeIdentities = () => activeGender === 'male' ? MALE_IDENTITIES : IDENTITIES;
+      let activeTab = 'style';
+      let activeSide = 'outfits';
+      let activeCat = 'all';
+      let openAcc = null;
+      let framing = 'full';
+      let posture = 'Relaxed';
+      let filterOffset = 0;
+      let idIdx = 0;
+      let dnaSeed = 'VL-0423-KR';
+      let shuffleRot = 0;
+      let randRot = 0;
+      let swapToken = 0;
+      let favs = new Set();
+      let cart = new Set();
+      let library = [];
+      let selectedTraits = ['Curious', 'Creative', 'Gentle'];
+      let radarVals = [72, 60, 74, 58, 66];
+      let storyTimer = null;
+      let toastTimer = null;
+      let isRouletting = false;
+      let libOpen = false;
+      let moreOpen = false;
+      let filtOpen = false;
+      let autoZoomPrev = null;
+
+      // Remember tune state per item
+      const tuneState = {};
+      Object.keys(TUNE_SPEC).forEach(k => {
+        const sp = TUNE_SPEC[k];
+        tuneState[k] = {
+          swatch: 0,
+          preset: sp.presets ? sp.presets[0] : null,
+          multi: new Set(k === 'accessories' ? ['Gold hoops'] : []),
+          sliders: (sp.sliders || []).map(s => s[1])
+        };
+      });
+
+      const $ = id => document.getElementById(id);
+      const root = document.documentElement;
+
+      // Background setup
+      $('bg').style.backgroundImage = `url("${H(BG_FILE, 2400)}")`;
+
+      // Stage scaling
+      function fitStage() {
+        const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+        root.style.setProperty('--s', s);
+      }
+      window.addEventListener('resize', () => {
+        fitStage();
+        placeTabInd();
+        placeSideInd();
+      });
+      fitStage();
+
+      // Parallax
+      window.addEventListener('pointermove', e => {
+        const x = e.clientX / window.innerWidth - 0.5;
+        const y = e.clientY / window.innerHeight - 0.5;
+        root.style.setProperty('--bx', (-x * 22).toFixed(2) + 'px');
+        root.style.setProperty('--by', (-y * 12).toFixed(2) + 'px');
+        root.style.setProperty('--mx', (x * 10).toFixed(2) + 'px');
+      });
+
+      // Toast
+      function toast(msg) {
+        $('toastMsg').textContent = msg;
+        const el = $('toast');
+        el.classList.remove('show');
+        void el.offsetWidth;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      // Badge helper
+      function setBadge(id, count) {
+        const el = $(id);
+        el.textContent = count;
+        el.classList.toggle('show', count > 0);
+        el.classList.remove('bump');
+        void el.offsetWidth;
+        if (count > 0) el.classList.add('bump');
+      }
+
+      // Slider fill helper
+      function syncSlider(sl) {
+        const min = Number(sl.min);
+        const max = Number(sl.max);
+        const val = Number(sl.value);
+        const pct = ((val - min) / (max - min)) * 100;
+        sl.style.setProperty('--p', pct + '%');
+      }
+
+      // Face crop helper
+      function setFaceCrop(el, lookIdx, size) {
+        const l = LOOKS[lookIdx];
+        const c = cropInfo(l);
+        const k = size / c.s;
+        el.style.backgroundImage = `url("${lookUrl(l, 1000)}")`;
+        el.style.backgroundSize = `${(c.w * k).toFixed(2)}px ${(c.h * k).toFixed(2)}px`;
+        el.style.backgroundPosition = `${(-c.x * k).toFixed(2)}px ${(-c.y * k).toFixed(2)}px`;
+        el.style.backgroundRepeat = 'no-repeat';
+      }
+
+      // Deterministic refined freckles generator (subtle skin-integrated points in 360x360 face space)
+      const FRECKLE_DATA = (() => {
+        let seed = 918273;
+        const rnd = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        const palette = ['#8c5b40', '#9a6b4f', '#a6795c', '#7f5037'];
+        const pts = [];
+        // Nose bridge cluster
+        for (let i = 0; i < 28; i++) {
+          const x = 164 + rnd() * 32;
+          const y = 205 + rnd() * 20;
+          const r = 0.48 + rnd() * 0.62;
+          pts.push({ x, y, rx: r * (0.85 + rnd() * 0.35), ry: r * (0.8 + rnd() * 0.3), rot: rnd() * 180, col: palette[i % palette.length], a: 0.24 + rnd() * 0.26, thresh: 0.06 + (i / 28) * 0.72 });
+        }
+        // Left & right upper cheek clusters
+        for (let side of [-1, 1]) {
+          for (let i = 0; i < 34; i++) {
+            const u = Math.pow(rnd(), 0.85);
+            const x = 180 + side * (22 + u * 34);
+            const y = 208 + rnd() * 24 + u * 3;
+            const r = 0.48 + rnd() * 0.68;
+            pts.push({ x, y, rx: r * (0.85 + rnd() * 0.35), ry: r * (0.8 + rnd() * 0.3), rot: rnd() * 180, col: palette[(i + (side > 0 ? 1 : 0)) % palette.length], a: 0.2 + rnd() * 0.26, thresh: 0.12 + (i / 34) * 0.8 });
+          }
+        }
+        return pts;
+      })();
+
+      const FACE_PRESETS = {
+        Soft:     [42, 32, 18],
+        Defined:  [35, 78, 12],
+        Natural:  [38, 48, 35],
+        Sculpted: [28, 92, 8]
+      };
+
+      const HAIR_COLOR_NAMES = ['Black', 'Espresso', 'Chestnut', 'Honey brown', 'Blonde'];
+      const HAIR_PRESETS = {
+        'High bun':      { vol: 60, shine: 70 },
+        'Low bun':       { vol: 52, shine: 68 },
+        'Long straight': { vol: 65, shine: 78 },
+        'Bob':           { vol: 68, shine: 74 },
+        'Ponytail':      { vol: 62, shine: 76 }
+      };
+
+      const MAKEUP_DEPTH = ['#df8f84', '#d98c8c', '#b5525e', '#8e3c4a'];
+      const MAKEUP_PRESETS = {
+        'No-makeup': { swatch: 0, sliders: [12, 20, 30] },
+        'Glass skin':{ swatch: 0, sliders: [30, 42, 92] },
+        'Soft glam': { swatch: 1, sliders: [58, 72, 68] },
+        'Editorial': { swatch: 3, sliders: [78, 92, 82] }
+      };
+
+      const DETAIL_PRESETS = {
+        Studio:    [70, 80, 60],
+        Natural:   [55, 65, 85],
+        Cinematic: [88, 95, 35]
+      };
+
+      function buildFaceFxDOM(container, uid) {
+        const freckleShapes = FRECKLE_DATA.map(p =>
+          `<ellipse class="frk" data-t="${p.thresh.toFixed(3)}" data-a="${p.a.toFixed(2)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${p.rx.toFixed(2)}" ry="${p.ry.toFixed(2)}" transform="rotate(${p.rot.toFixed(0)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})" fill="${p.col}" opacity="0"/>`
+        ).join('');
+
+        container.innerHTML = `
+          <div class="fx-warp fx-jaw-soft"><img class="fx-img" alt="" /></div>
+          <div class="fx-warp fx-smile-c"><img class="fx-img" alt="" /></div>
+          <div class="fx-warp fx-smile-l"><img class="fx-img" alt="" /></div>
+          <div class="fx-warp fx-smile-r"><img class="fx-img" alt="" /></div>
+
+          <!-- Hair color tint strictly over bun, crown & upper temples -->
+          <svg class="fx-svg hair-color-layer" viewBox="0 0 360 360" preserveAspectRatio="none" style="mix-blend-mode:color;">
+            <defs>
+              <filter id="hcb-${uid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5.5"/></filter>
+            </defs>
+            <g class="hair-tint-grp" filter="url(#hcb-${uid})" opacity="0">
+              <ellipse class="bun-only" cx="180" cy="58" rx="44" ry="38" fill="#3b2a20"/>
+              <path d="M112 162 Q116 96 180 86 Q244 96 248 162 Q238 128 212 116 Q180 107 148 116 Q122 128 112 162 Z" fill="#3b2a20"/>
+              <path d="M111 154 Q114 176 122 184 Q124 166 131 146 Z" fill="#3b2a20"/>
+              <path d="M249 154 Q246 176 238 184 Q236 166 229 146 Z" fill="#3b2a20"/>
+            </g>
+          </svg>
+          <!-- True hue shift layer for lip tint -->
+          <svg class="fx-svg" viewBox="0 0 360 360" preserveAspectRatio="none" style="mix-blend-mode:color;">
+            <defs>
+              <filter id="lcb-${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.8"/></filter>
+            </defs>
+            <g class="makeup-lips-color" filter="url(#lcb-${uid})" opacity="0">
+              <path d="M158 266 Q169 258 180 262 Q191 258 202 266 Q191 269 180 269 Q169 269 158 266 Z" fill="#e8b4a8"/>
+              <path d="M159 267 Q180 280 201 267 Q180 270 159 267 Z" fill="#e8b4a8"/>
+            </g>
+          </svg>
+          <svg class="fx-svg" viewBox="0 0 360 360" preserveAspectRatio="none" style="mix-blend-mode:screen;">
+            <defs>
+              <filter id="hlb-${uid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+              <filter id="hsb-${uid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4.5"/></filter>
+            </defs>
+            <!-- Lightening lift for honey / blonde hair (bun, crown & upper temples only) -->
+            <g class="hair-lift-grp" filter="url(#hlb-${uid})" opacity="0">
+              <ellipse class="bun-only" cx="180" cy="58" rx="42" ry="36" fill="#d9c3a1"/>
+              <path d="M115 158 Q120 98 180 90 Q240 98 245 158 Q236 128 212 117 Q180 108 148 117 Q124 128 115 158 Z" fill="#d9c3a1"/>
+              <path d="M114 152 Q117 172 123 180 Q125 164 130 146 Z" fill="#d9c3a1"/>
+              <path d="M246 152 Q243 172 237 180 Q235 164 230 146 Z" fill="#d9c3a1"/>
+            </g>
+            <!-- Hair volume halo & glossy shine arcs -->
+            <g class="hair-shine-grp" filter="url(#hsb-${uid})" opacity="0">
+              <path class="bun-only" d="M144 46 Q180 28 216 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.58"/>
+              <path d="M136 114 Q180 94 224 114" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity="0.62"/>
+              <path d="M122 148 Q124 166 128 176" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.32"/>
+              <path d="M238 148 Q236 166 232 176" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.32"/>
+            </g>
+            <!-- Makeup glass-skin glow -->
+            <g class="makeup-glow-grp" filter="url(#hlb-${uid})" opacity="0">
+              <ellipse cx="180" cy="148" rx="20" ry="12" fill="#fff8f3" opacity="0.55"/>
+              <ellipse cx="138" cy="217" rx="16" ry="7.5" transform="rotate(14 138 217)" fill="#fffaf6" opacity="0.92"/>
+              <ellipse cx="222" cy="217" rx="16" ry="7.5" transform="rotate(-14 222 217)" fill="#fffaf6" opacity="0.92"/>
+              <ellipse cx="180" cy="220" rx="4.2" ry="17" fill="#fff" opacity="0.92"/>
+              <circle cx="180" cy="235" r="5" fill="#fff" opacity="0.95"/>
+              <ellipse cx="180" cy="257" rx="8.5" ry="2.8" fill="#fff" opacity="0.8"/>
+              <ellipse cx="180" cy="297" rx="11" ry="6.5" fill="#fff" opacity="0.62"/>
+            </g>
+          </svg>
+
+          <!-- Multiply layer: jawline contour, smile creases, subtle freckles, eyeshadow wash, blush, lip stain -->
+          <svg class="fx-svg" viewBox="0 0 360 360" preserveAspectRatio="none" style="mix-blend-mode:multiply;">
+            <defs>
+              <filter id="fb-${uid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.4"/></filter>
+              <filter id="cb-${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+              <filter id="sb-${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+              <filter id="lb-${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.0"/></filter>
+              <filter id="bl-${uid}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+              <filter id="eb-${uid}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4.5"/></filter>
+            </defs>
+            <g class="jaw-contour" filter="url(#cb-${uid})" opacity="0">
+              <path d="M108 228 Q116 276 154 316 Q168 326 156 328 Q110 292 98 226 Z" fill="#4f3328"/>
+              <path d="M252 228 Q244 276 206 316 Q192 326 204 328 Q250 292 262 226 Z" fill="#4f3328"/>
+              <ellipse cx="122" cy="248" rx="18" ry="10" transform="rotate(28 122 248)" fill="#5c3b2f" opacity="0.72"/>
+              <ellipse cx="238" cy="248" rx="18" ry="10" transform="rotate(-28 238 248)" fill="#5c3b2f" opacity="0.72"/>
+            </g>
+            <g class="makeup-eyes" filter="url(#eb-${uid})" opacity="0">
+              <ellipse cx="151" cy="187" rx="15" ry="5.5" transform="rotate(-6 151 187)" fill="#df8f84"/>
+              <ellipse cx="209" cy="187" rx="15" ry="5.5" transform="rotate(6 209 187)" fill="#df8f84"/>
+            </g>
+            <g class="makeup-blush" filter="url(#bl-${uid})" opacity="0">
+              <ellipse cx="138" cy="224" rx="23" ry="15" transform="rotate(8 138 224)" fill="#df8f84"/>
+              <ellipse cx="222" cy="224" rx="23" ry="15" transform="rotate(-8 222 224)" fill="#df8f84"/>
+              <ellipse cx="180" cy="232" rx="11" ry="6.5" fill="#df8f84" opacity="0.48"/>
+            </g>
+            <g class="makeup-lips" filter="url(#lb-${uid})" opacity="0">
+              <path d="M158 266 Q169 258 180 262 Q191 258 202 266 Q191 269 180 269 Q169 269 158 266 Z" fill="#df8f84"/>
+              <path d="M159 267 Q180 280 201 267 Q180 270 159 267 Z" fill="#df8f84"/>
+            </g>
+            <g class="smile-pos" filter="url(#sb-${uid})" opacity="0">
+              <path d="M150 264 Q157 271 163 268" fill="none" stroke="#6b352c" stroke-width="2" stroke-linecap="round"/>
+              <path d="M210 264 Q203 271 197 268" fill="none" stroke="#6b352c" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="smile-neg" filter="url(#sb-${uid})" opacity="0">
+              <path d="M152 271 Q158 267 164 268" fill="none" stroke="#5d322b" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M208 271 Q202 267 196 268" fill="none" stroke="#5d322b" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <g class="freckles-grp" filter="url(#fb-${uid})">
+              ${freckleShapes}
+            </g>
+          </svg>
+
+          <!-- Soft-light layer: jaw ridge, soft cheeks, smile warmth, luminous blush & lip sheen -->
+          <svg class="fx-svg" viewBox="0 0 360 360" preserveAspectRatio="none" style="mix-blend-mode:soft-light;">
+            <defs>
+              <filter id="hl-${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8.5"/></filter>
+              <filter id="bls-${uid}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+            </defs>
+            <g class="jaw-ridge" filter="url(#hl-${uid})" opacity="0">
+              <ellipse cx="180" cy="300" rx="18" ry="11" fill="#fff"/>
+              <ellipse cx="136" cy="222" rx="16" ry="7" transform="rotate(14 136 222)" fill="#fff" opacity="0.8"/>
+              <ellipse cx="224" cy="222" rx="16" ry="7" transform="rotate(-14 224 222)" fill="#fff" opacity="0.8"/>
+            </g>
+            <g class="jaw-soft-hi" filter="url(#hl-${uid})" opacity="0">
+              <ellipse cx="122" cy="264" rx="22" ry="20" fill="#fff"/>
+              <ellipse cx="238" cy="264" rx="22" ry="20" fill="#fff"/>
+            </g>
+            <g class="smile-cheeks" filter="url(#hl-${uid})" opacity="0">
+              <ellipse cx="134" cy="232" rx="22" ry="14" fill="#ff9e9e"/>
+              <ellipse cx="226" cy="232" rx="22" ry="14" fill="#ff9e9e"/>
+            </g>
+            <g class="makeup-blush-soft" filter="url(#bls-${uid})" opacity="0">
+              <ellipse cx="138" cy="224" rx="24" ry="15" transform="rotate(8 138 224)" fill="#e8b4a8"/>
+              <ellipse cx="222" cy="224" rx="24" ry="15" transform="rotate(-8 222 224)" fill="#e8b4a8"/>
+            </g>
+            <g class="makeup-lips-soft" filter="url(#hl-${uid})" opacity="0">
+              <ellipse cx="180" cy="268" rx="19" ry="7" fill="#e8b4a8"/>
+            </g>
+          </svg>
+
+          <!-- Normal crisp overlay: lip gloss, Hair clip, Sunglasses -->
+          <svg class="fx-svg" viewBox="0 0 360 360" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="sgGrad-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#19191f" stop-opacity="0.95"/>
+                <stop offset="55%" stop-color="#0d0d11" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#22232c" stop-opacity="0.88"/>
+              </linearGradient>
+              <linearGradient id="clipGrad-${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f7f5f0"/>
+                <stop offset="50%" stop-color="#d4af6e"/>
+                <stop offset="100%" stop-color="#fff4d6"/>
+              </linearGradient>
+            </defs>
+            <!-- Lower-lip gloss specular -->
+            <g class="lip-gloss" opacity="0">
+              <ellipse cx="180" cy="272" rx="10" ry="2.0" fill="#fff" opacity="0.82"/>
+              <ellipse cx="177" cy="271.4" rx="4.2" ry="1.0" fill="#fff" opacity="0.95"/>
+            </g>
+            <!-- Minimalist hair clip -->
+            <g class="acc-clip" opacity="0" transform="rotate(-22 224 148)">
+              <rect x="208" y="143" width="32" height="7" rx="3.5" fill="url(#clipGrad-${uid})" stroke="rgba(255,255,255,.55)" stroke-width="0.6"/>
+              <line x1="214" y1="146.5" x2="234" y2="146.5" stroke="#fff" stroke-width="0.8" opacity="0.65"/>
+            </g>
+            <!-- Editorial Sunglasses -->
+            <g class="acc-sunglasses" opacity="0">
+              <rect x="122" y="176" width="52" height="29" rx="11" fill="url(#sgGrad-${uid})" stroke="#101014" stroke-width="2.6"/>
+              <rect x="186" y="176" width="52" height="29" rx="11" fill="url(#sgGrad-${uid})" stroke="#101014" stroke-width="2.6"/>
+              <path d="M174 186 Q180 181 186 186" fill="none" stroke="#101014" stroke-width="3"/>
+              <line x1="112" y1="183" x2="123" y2="184" stroke="#101014" stroke-width="2.8" stroke-linecap="round"/>
+              <line x1="237" y1="184" x2="248" y2="183" stroke="#101014" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M132 183 L146 183 L134 198 Z" fill="rgba(255,255,255,.22)"/>
+              <path d="M196 183 L210 183 L198 198 Z" fill="rgba(255,255,255,.22)"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      function buildBodyFxDOM() {
+        // Keep #hairBack empty so no flat vector hair shapes render behind the photoreal portrait.
+        $('hairBack').innerHTML = '';
+
+        $('bodyFx').innerHTML = `
+          <svg class="fx-svg" viewBox="0 0 1360 2048" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="chainG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2f4f8"/>
+                <stop offset="50%" stop-color="#b8bfc9"/>
+                <stop offset="100%" stop-color="#ffffff"/>
+              </linearGradient>
+              <linearGradient id="bagG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#28282f"/>
+                <stop offset="55%" stop-color="#141418"/>
+                <stop offset="100%" stop-color="#32323b"/>
+              </linearGradient>
+              <filter id="detGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="46"/></filter>
+              <filter id="inkSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.5"/></filter>
+              <filter id="bagShad" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="4" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.35"/></filter>
+            </defs>
+
+            <!-- Details: Lighting softness halo -->
+            <ellipse id="detLightHalo" cx="680" cy="760" rx="280" ry="540" fill="#fffaf3" filter="url(#detGlow)" style="mix-blend-mode:soft-light;" opacity="0"/>
+
+            <!-- Tattoos (collarbone & inner forearm) -->
+            <g id="tatGroup" filter="url(#inkSoft)" opacity="0" stroke="#1e2228" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <g id="tatFine" opacity="0">
+                <path d="M582 436 Q610 422 644 434" stroke-width="2.4"/>
+                <circle cx="592" cy="432" r="2.2" fill="#1e2228"/>
+                <path d="M622 426 l5 10 l5 -10" stroke-width="1.8"/>
+                <path d="M510 830 Q518 860 512 910" stroke-width="2.2"/>
+                <path d="M504 868 l16 -8 M503 886 l16 -8" stroke-width="1.8"/>
+              </g>
+              <g id="tatFloral" opacity="0">
+                <path d="M584 440 Q608 424 636 436" stroke-width="2.2"/>
+                <ellipse cx="604" cy="426" rx="5" ry="9" transform="rotate(-30 604 426)" stroke-width="1.8"/>
+                <ellipse cx="622" cy="426" rx="5" ry="9" transform="rotate(28 622 426)" stroke-width="1.8"/>
+                <circle cx="613" cy="430" r="3.5" fill="#1e2228"/>
+                <path d="M510 820 Q522 864 510 924" stroke-width="2.2"/>
+                <ellipse cx="506" cy="848" rx="6" ry="12" transform="rotate(-24 506 848)" stroke-width="1.8"/>
+                <ellipse cx="520" cy="874" rx="6" ry="12" transform="rotate(24 520 874)" stroke-width="1.8"/>
+                <ellipse cx="506" cy="898" rx="5" ry="11" transform="rotate(-22 506 898)" stroke-width="1.8"/>
+              </g>
+              <g id="tatScript" opacity="0">
+                <text x="582" y="438" fill="#1e2228" stroke="none" font-family="Georgia, serif" font-style="italic" font-size="22" letter-spacing="1.2">serene</text>
+                <text x="506" y="886" fill="#1e2228" stroke="none" font-family="Georgia, serif" font-style="italic" font-size="18" transform="rotate(-84 506 886)">lumen</text>
+              </g>
+              <g id="tatDots" opacity="0" fill="#1e2228" stroke="none">
+                <circle cx="586" cy="434" r="2.6"/><circle cx="598" cy="430" r="2"/><circle cx="610" cy="428" r="3.2"/><circle cx="622" cy="430" r="2"/><circle cx="634" cy="434" r="2.6"/>
+                <circle cx="512" cy="832" r="2.4"/><circle cx="512" cy="848" r="3.4"/><circle cx="512" cy="866" r="2.2"/><circle cx="512" cy="882" r="3.6"/><circle cx="512" cy="900" r="2.4"/><circle cx="512" cy="916" r="2"/>
+              </g>
+            </g>
+
+            <!-- Silver chain necklace -->
+            <g id="accChain" opacity="0">
+              <path d="M618 416 Q680 512 742 416" fill="none" stroke="url(#chainG)" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M680 465 L688 477 L680 489 L672 477 Z" fill="#f7f9fc" stroke="#9aa3b2" stroke-width="1.4"/>
+              <circle cx="680" cy="477" r="2.5" fill="#fff"/>
+            </g>
+
+            <!-- Wristwatch (viewer's left wrist) -->
+            <g id="accWatch" opacity="0" transform="rotate(-8 504 995)">
+              <rect x="480" y="986" width="48" height="16" rx="5" fill="#232228" stroke="#c8cdd6" stroke-width="1.6"/>
+              <rect x="492" y="980" width="24" height="28" rx="6" fill="#eceef2" stroke="#8a919e" stroke-width="2"/>
+              <rect x="496" y="984" width="16" height="20" rx="3" fill="#18181d"/>
+              <line x1="504" y1="994" x2="504" y2="988" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="504" y1="994" x2="509" y2="996" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+
+            <!-- Minimalist leather shoulder bag (viewer's right side) -->
+            <g id="accBag" opacity="0" filter="url(#bagShad)">
+              <path d="M812 436 Q848 560 886 786" fill="none" stroke="#18181d" stroke-width="18" stroke-linecap="round"/>
+              <path d="M832 440 Q868 570 906 786" fill="none" stroke="#2c2c34" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+              <rect x="836" y="772" width="136" height="172" rx="20" fill="url(#bagG)" stroke="#3e3e49" stroke-width="2"/>
+              <path d="M844 790 Q904 824 964 790" fill="none" stroke="#3c3c46" stroke-width="3"/>
+              <rect x="894" y="802" width="20" height="14" rx="4" fill="#d9be86"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      const faceFxContainers = [$('faceFx'), $('avatarFaceFx')];
+      buildFaceFxDOM(faceFxContainers[0], 'stage');
+      buildFaceFxDOM(faceFxContainers[1], 'avatar');
+      buildBodyFxDOM();
+
+      function updateFaceFxImage(lookIdx) {
+        const l = LOOKS[lookIdx];
+        const url = lookUrl(l, 1000);
+        const c = cropInfo(l);
+        const topPct = (c.y / c.h * 100).toFixed(3) + '%';
+        const imgTopPct = (-c.y / c.s * 100).toFixed(3) + '%';
+        $('faceFx').style.top = topPct;
+        faceFxContainers.forEach(con => {
+          con.querySelectorAll('.fx-img').forEach(img => {
+            if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+            img.style.top = imgTopPct;
+          });
+          con.querySelectorAll('.bun-only').forEach(el => {
+            el.style.display = l.gender === 'male' ? 'none' : '';
+          });
+        });
+      }
+
+      function syncModelFilter() {
+        const k = Math.max(0, (80 - S.real) / 80);
+        const [skinTex, fabricDetail, lightSoft] = tuneState.details.sliders;
+        const parts = [];
+        const sat = (1 + k * 0.9) * (1 + (fabricDetail - 80) * 0.004);
+        const con = (1 + k * 0.25) * (1 + (skinTex - 70) * 0.003 + (fabricDetail - 80) * 0.0022);
+        const bri = (1 + k * 0.05) * (1 + (lightSoft - 60) * 0.0018);
+        const blur = k * 1.4;
+        if (Math.abs(sat - 1) > 0.005) parts.push(`saturate(${sat.toFixed(3)})`);
+        if (Math.abs(con - 1) > 0.005) parts.push(`contrast(${con.toFixed(3)})`);
+        if (Math.abs(bri - 1) > 0.005) parts.push(`brightness(${bri.toFixed(3)})`);
+        if (blur > 0.02) parts.push(`blur(${blur.toFixed(2)}px)`);
+        root.style.setProperty('--model-f', parts.length ? parts.join(' ') : 'none');
+
+        const halo = $('detLightHalo');
+        if (halo) halo.setAttribute('opacity', Math.max(0, (lightSoft - 25) / 75 * 0.48).toFixed(2));
+      }
+
+      function applyAllTuneFx() {
+        // 1. FACE
+        const [smile, jawline, freckles] = tuneState.face.sliders;
+        const sm = smile >= 35 ? (smile - 35) / 65 : (smile - 35) / 35;
+        const smUp = Math.max(0, sm);
+        const smDn = Math.max(0, -sm);
+        const jw = (jawline - 50) / 50;
+        const jwSharp = Math.max(0, jw);
+        const jwSoft = Math.max(0, -jw);
+        const fr = freckles / 100;
+
+        // 2. HAIR
+        const hairSwatchIdx = tuneState.hair.swatch;
+        const hairHex = TUNE_SPEC.hair.swatches[hairSwatchIdx];
+        const [hairVol, hairShine] = tuneState.hair.sliders;
+        const tintAlpha = [0, 0.55, 0.85, 0.92, 0.95][hairSwatchIdx];
+        const liftAlpha = [0, 0.06, 0.16, 0.34, 0.58][hairSwatchIdx];
+
+        // 3. MAKEUP
+        const mkIdx = tuneState.makeup.swatch;
+        const mkHex = TUNE_SPEC.makeup.swatches[mkIdx];
+        const mkDepth = MAKEUP_DEPTH[mkIdx] || mkHex;
+        const [blushVal, lipVal, glowVal] = tuneState.makeup.sliders;
+        const bNorm = Math.pow(blushVal / 100, 0.85);
+        const lNorm = Math.pow(lipVal / 100, 0.82);
+        const gNorm = glowVal / 100;
+        const eyeNorm = Math.max(0, Math.min(1, (bNorm * 0.55 + lNorm * 0.45) * 0.92));
+
+        // 4. ACCESSORIES
+        const acc = tuneState.accessories.multi;
+
+        // 5. TATTOOS
+        const tatPreset = tuneState.tattoos.preset;
+        const tatOpacity = (tuneState.tattoos.sliders[0] / 100) * 0.85;
+
+        faceFxContainers.forEach(c => {
+          // Face Smile warps
+          const sl = c.querySelector('.fx-smile-l');
+          const sr = c.querySelector('.fx-smile-r');
+          const sc = c.querySelector('.fx-smile-c');
+          const jawSoftEl = c.querySelector('.fx-jaw-soft');
+          const tx = (smUp * 1.45 - smDn * 0.6).toFixed(2);
+          const ty = (-smUp * 1.65 + smDn * 0.85).toFixed(2);
+          const rot = (smUp * 6.5 - smDn * 3.2).toFixed(2);
+
+          if (Math.abs(sm) < 0.02) {
+            sl.style.opacity = '0'; sr.style.opacity = '0'; sc.style.opacity = '0';
+          } else {
+            sl.style.opacity = '1'; sr.style.opacity = '1'; sc.style.opacity = '1';
+            sl.style.transform = `translate(${-tx}%, ${ty}%) rotate(${rot}deg)`;
+            sr.style.transform = `translate(${tx}%, ${ty}%) rotate(${-rot}deg)`;
+            sc.style.transform = `translateY(${(-smUp * 0.35 + smDn * 0.3).toFixed(2)}%) scaleX(${(1 + smUp * 0.065 - smDn * 0.035).toFixed(3)}) scaleY(${(1 + smUp * 0.02 - smDn * 0.03).toFixed(3)})`;
+          }
+
+          if (jwSoft > 0.02) {
+            jawSoftEl.style.opacity = Math.min(1, jwSoft * 1.15).toFixed(2);
+            jawSoftEl.style.transform = `scaleX(${(1 + jwSoft * 0.055).toFixed(3)}) scaleY(${(1 - jwSoft * 0.015).toFixed(3)})`;
+          } else {
+            jawSoftEl.style.opacity = '0';
+            jawSoftEl.style.transform = 'none';
+          }
+
+          c.querySelector('.jaw-contour').setAttribute('opacity', (jwSharp * 0.72).toFixed(2));
+          c.querySelector('.jaw-ridge').setAttribute('opacity', (jwSharp * 0.62).toFixed(2));
+          c.querySelector('.jaw-soft-hi').setAttribute('opacity', (jwSoft * 0.52).toFixed(2));
+          c.querySelector('.smile-cheeks').setAttribute('opacity', (smUp * 0.58).toFixed(2));
+          c.querySelector('.smile-pos').setAttribute('opacity', (smUp * 0.85).toFixed(2));
+          c.querySelector('.smile-neg').setAttribute('opacity', (smDn * 0.72).toFixed(2));
+
+          // Refined freckles: virtually invisible at default 10, clear and natural at 35–100
+          c.querySelectorAll('.frk').forEach(el => {
+            const t = Number(el.dataset.t);
+            const baseA = Number(el.dataset.a);
+            if (fr <= 0.05 || fr < t) {
+              el.setAttribute('opacity', '0');
+            } else {
+              const ramp = Math.min(1, (fr - t) / 0.28);
+              const op = Math.min(0.85, baseA * ramp * (0.45 + fr * 0.9));
+              el.setAttribute('opacity', op.toFixed(2));
+            }
+          });
+
+          // Hair color tint & lightening lift (strictly over bun, crown & upper temples)
+          const tintGrp = c.querySelector('.hair-tint-grp');
+          tintGrp.setAttribute('opacity', tintAlpha.toFixed(2));
+          tintGrp.querySelectorAll('ellipse, path').forEach(el => el.setAttribute('fill', hairHex));
+
+          const liftGrp = c.querySelector('.hair-lift-grp');
+          liftGrp.setAttribute('opacity', Math.max(0, Math.min(0.75, liftAlpha + (hairVol - 60) * 0.0025)).toFixed(2));
+          liftGrp.querySelectorAll('ellipse, path').forEach(el => el.setAttribute('fill', hairHex));
+
+          // Hair shine & subtle volume sheen
+          c.querySelector('.hair-shine-grp').setAttribute('opacity', Math.min(0.95, Math.max(0, (hairShine - 12) / 88 * 0.85 + Math.max(0, hairVol - 55) / 45 * 0.12)).toFixed(2));
+
+          // Makeup: eyelid wash, multi-blend blush, hue-true lip stain + plush gloss, glass-skin glow
+          const eyesGrp = c.querySelector('.makeup-eyes');
+          if (eyesGrp) {
+            eyesGrp.setAttribute('opacity', (eyeNorm * 0.62).toFixed(2));
+            eyesGrp.querySelectorAll('ellipse').forEach(el => el.setAttribute('fill', mkDepth));
+          }
+
+          const blushGrp = c.querySelector('.makeup-blush');
+          blushGrp.setAttribute('opacity', (bNorm * 0.88).toFixed(2));
+          blushGrp.querySelectorAll('ellipse').forEach(el => el.setAttribute('fill', mkDepth));
+
+          const blushSoftGrp = c.querySelector('.makeup-blush-soft');
+          if (blushSoftGrp) {
+            blushSoftGrp.setAttribute('opacity', (bNorm * 0.82).toFixed(2));
+            blushSoftGrp.querySelectorAll('ellipse').forEach(el => el.setAttribute('fill', mkHex));
+          }
+
+          const lipColorGrp = c.querySelector('.makeup-lips-color');
+          if (lipColorGrp) {
+            lipColorGrp.setAttribute('opacity', (lNorm * 0.96).toFixed(2));
+            lipColorGrp.querySelectorAll('path').forEach(el => el.setAttribute('fill', mkHex));
+          }
+
+          const lipGrp = c.querySelector('.makeup-lips');
+          lipGrp.setAttribute('opacity', (lNorm * 0.86).toFixed(2));
+          lipGrp.querySelectorAll('path').forEach(el => el.setAttribute('fill', mkDepth));
+
+          const lipSoftGrp = c.querySelector('.makeup-lips-soft');
+          if (lipSoftGrp) {
+            lipSoftGrp.setAttribute('opacity', (lNorm * 0.65).toFixed(2));
+            lipSoftGrp.querySelectorAll('ellipse').forEach(el => el.setAttribute('fill', mkHex));
+          }
+
+          c.querySelector('.lip-gloss').setAttribute('opacity', (gNorm * 0.78).toFixed(2));
+          c.querySelector('.makeup-glow-grp').setAttribute('opacity', (gNorm * 0.96).toFixed(2));
+
+          // Face-level accessories (real gold hoops already exist in the base photos)
+          c.querySelector('.acc-clip').setAttribute('opacity', acc.has('Hair clip') ? '1' : '0');
+          c.querySelector('.acc-sunglasses').setAttribute('opacity', acc.has('Sunglasses') ? '1' : '0');
+        });
+
+        // Full-body Accessories
+        if ($('accChain')) {
+          $('accChain').setAttribute('opacity', acc.has('Silver chain') ? '1' : '0');
+          $('accWatch').setAttribute('opacity', acc.has('Watch') ? '1' : '0');
+          $('accBag').setAttribute('opacity', acc.has('Shoulder bag') ? '1' : '0');
+        }
+
+        // Tattoos
+        if ($('tatGroup')) {
+          $('tatGroup').setAttribute('opacity', tatPreset === 'None' ? '0' : tatOpacity.toFixed(2));
+          $('tatFine').setAttribute('opacity', tatPreset === 'Fine line' ? '1' : '0');
+          $('tatFloral').setAttribute('opacity', tatPreset === 'Floral' ? '1' : '0');
+          $('tatScript').setAttribute('opacity', tatPreset === 'Script' ? '1' : '0');
+          $('tatDots').setAttribute('opacity', tatPreset === 'Minimal dots' ? '1' : '0');
+        }
+
+        // Details + Realism filter
+        syncModelFilter();
+        renderDnaRows();
+      }
+
+      const applyFaceFx = applyAllTuneFx;
+
+      // History
+      function syncUndoRedo() {
+        $('undoBtn').disabled = hIdx <= 0;
+        $('redoBtn').disabled = hIdx >= history.length - 1;
+      }
+
+      function commit() {
+        const prev = history[hIdx];
+        if (prev && prev.look === S.look && prev.grade === S.grade && prev.real === S.real && prev.height === S.height && prev.build === S.build) {
+          syncUndoRedo();
+          return;
+        }
+        history = history.slice(0, hIdx + 1);
+        history.push({ ...S });
+        hIdx = history.length - 1;
+        syncUndoRedo();
+      }
+
+      function applySnapshot(snap, animateLook = true) {
+        const lookChanged = snap.look !== S.look;
+        S = { ...snap };
+        applyGrade(S.grade);
+        applyRealism(S.real);
+        applyBody(S.height, S.build);
+        if (lookChanged) {
+          showLook(S.look, animateLook);
+        } else {
+          updateLookUI(S.look);
+        }
+        syncUndoRedo();
+      }
+
+      function undo() {
+        if (hIdx <= 0) return;
+        hIdx--;
+        applySnapshot(history[hIdx], true);
+      }
+
+      function redo() {
+        if (hIdx >= history.length - 1) return;
+        hIdx++;
+        applySnapshot(history[hIdx], true);
+      }
+
+      // Scan line
+      function rescan() {
+        const scan = $('scan');
+        scan.classList.remove('go');
+        void scan.offsetWidth;
+        scan.classList.add('go');
+      }
+
+      // Show look with top-to-bottom clip wipe
+      async function showLook(i, animate = true) {
+        const myToken = ++swapToken;
+        S.look = i;
+        const l = LOOKS[i];
+        if (l.gender !== activeGender) {
+          syncGenderUI(l.gender, false);
+        }
+        markGridActive(i);
+        setFaceCrop($('avatar'), i, 98);
+        renderFilterThumbs();
+
+        const figs = $('figs');
+        const url = lookUrl(l, 1000);
+
+        if (!animate) {
+          figs.innerHTML = '';
+          const div = document.createElement('div');
+          div.className = 'fig';
+          div.style.backgroundImage = `url("${url}")`;
+          figs.appendChild(div);
+          updateLookUI(i);
+          return;
+        }
+
+        try {
+          if (IMGS[i].decode) await IMGS[i].decode();
+        } catch (_) {}
+        if (myToken !== swapToken) return;
+
+        const next = document.createElement('div');
+        next.className = 'fig in';
+        next.style.backgroundImage = `url("${url}")`;
+        figs.appendChild(next);
+
+        rescan();
+
+        next.addEventListener('animationend', () => {
+          const all = Array.from(figs.querySelectorAll('.fig'));
+          const idx = all.indexOf(next);
+          all.forEach((el, k) => {
+            if (k < idx) el.remove();
+          });
+          next.classList.remove('in');
+        }, { once: true });
+
+        updateLookUI(i);
+      }
+
+      function pickLook(i) {
+        if (i === S.look) return;
+        showLook(i, true);
+        commit();
+      }
+
+      function updateLookUI(i) {
+        markGridActive(i);
+        setFaceCrop($('avatar'), i, 98);
+        updateFaceFxImage(i);
+        applyFaceFx();
+        renderFilterThumbs();
+        renderAccordion();
+        renderHotspots();
+        syncFavUI();
+      }
+
+      function markGridActive(i) {
+        document.querySelectorAll('#grid .card').forEach(c => {
+          c.classList.toggle('on', Number(c.dataset.idx) === i);
+        });
+      }
+
+      function syncFavUI() {
+        $('heartBtn').classList.toggle('fav-on', favs.has(S.look));
+        setBadge('favBadge', favs.size);
+        document.querySelectorAll('#grid .card').forEach(c => {
+          c.classList.toggle('fav', favs.has(Number(c.dataset.idx)));
+        });
+      }
+
+      // Realism
+      function applyRealism(v) {
+        S.real = v;
+        $('realSl').value = v;
+        $('realVal').textContent = v + '%';
+        syncSlider($('realSl'));
+        const k = Math.max(0, (80 - v) / 80);
+        if (k > 0) {
+          root.style.setProperty('--bgf', `blur(${(k * 5).toFixed(2)}px) saturate(${(1 + k * .5).toFixed(3)})`);
+        } else {
+          root.style.setProperty('--bgf', 'none');
+        }
+        syncModelFilter();
+      }
+
+      // Grade / Filter
+      function applyGrade(idx) {
+        S.grade = idx;
+        const F = FILTERS[idx];
+        root.style.setProperty('--gf', F.f);
+        $('tint').style.background = F.t;
+        $('filtName').textContent = F.name;
+        document.querySelectorAll('#filtDrop button').forEach((b, k) => {
+          b.classList.toggle('on', k === idx);
+        });
+        document.querySelectorAll('#filtThumbs .fthumb').forEach(el => {
+          el.classList.toggle('on', Number(el.dataset.idx) === idx);
+        });
+      }
+
+      // Body
+      function applyBody(h, b) {
+        S.height = h;
+        S.build = b;
+        $('heightSl').value = h;
+        $('heightVal').textContent = h;
+        syncSlider($('heightSl'));
+        $('buildSl').value = b;
+        $('buildVal').textContent = b;
+        syncSlider($('buildSl'));
+        root.style.setProperty('--height', (1 + ((h - 168) / 168) * 0.9).toFixed(4));
+        root.style.setProperty('--build', (1 + ((b - 50) / 50) * 0.07).toFixed(4));
+      }
+
+      function setFraming(f) {
+        framing = f;
+        const mw = $('modelWrap');
+        mw.classList.remove('full', 'mid', 'portrait');
+        mw.classList.add(f);
+        $('poseLabel').textContent = FRAME_LABELS[f];
+        document.querySelectorAll('#framingOpts .opt').forEach((b, i) => {
+          b.classList.toggle('on', FRAMES[i] === f);
+        });
+      }
+
+      // Build Categories
+      const catsEl = $('cats');
+      CATS.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'cat' + (c.id === 'all' ? ' on' : '');
+        b.dataset.cat = c.id;
+        b.innerHTML = `<div class="tile">${c.ico}</div><span class="lbl">${c.label}</span>`;
+        b.addEventListener('click', () => filterCategory(c.id));
+        catsEl.appendChild(b);
+      });
+
+      // Build Outfit Grid
+      const gridEl = $('grid');
+      LOOKS.forEach((l, i) => {
+        const card = document.createElement('div');
+        card.className = 'card' + (i === 0 ? ' on' : '');
+        card.dataset.idx = i;
+        card.dataset.cat = l.cat;
+        card.dataset.gender = l.gender;
+        if (l.gender !== activeGender) card.style.display = 'none';
+        card.innerHTML = `
+          <div class="im" style="background-image:url('${lookUrl(l, 360)}')"></div>
+          <div class="fav-dot"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 20.5s-7.5-4.8-9.3-9.3C1.4 7.8 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.4 0 5.6 3.3 4.3 6.7-1.8 4.5-9.3 9.3-9.3 9.3z"/></svg></div>
+          <div class="tag">${l.name}</div>
+        `;
+        card.addEventListener('click', () => pickLook(i));
+        card.addEventListener('dblclick', e => {
+          e.stopPropagation();
+          toggleFav(i);
+        });
+        gridEl.appendChild(card);
+      });
+
+      let catTimer = null;
+      function filterCategory(cat, force = false) {
+        if (cat === activeCat && !force) return;
+        activeCat = cat;
+        document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+        clearTimeout(catTimer);
+        const cards = Array.from(gridEl.querySelectorAll('.card'));
+        const matching = [];
+        const hiding = [];
+        cards.forEach(c => {
+          c.classList.remove('enter');
+          const matchesGender = c.dataset.gender === activeGender;
+          const matchesCat = cat === 'all' || c.dataset.cat === cat;
+          if (matchesGender && matchesCat) {
+            matching.push(c);
+          } else {
+            hiding.push(c);
+            c.classList.add('out');
+          }
+        });
+        const count = matching.length;
+        $('lookCount').textContent = count === 1 ? '1 look' : `${count} looks`;
+
+        catTimer = setTimeout(() => {
+          hiding.forEach(c => c.style.display = 'none');
+          matching.forEach((c, idx) => {
+            c.style.display = '';
+            c.classList.remove('out', 'enter');
+            c.style.animationDelay = (idx * 45) + 'ms';
+            void c.offsetWidth;
+            c.classList.add('enter');
+          });
+        }, 220);
+      }
+
+      function syncGenderUI(gender, animateText = true) {
+        activeGender = gender;
+        document.querySelectorAll('#genderSw button').forEach(b => {
+          b.classList.toggle('on', b.dataset.gender === gender);
+        });
+        const ids = activeIdentities();
+        idIdx = idIdx % ids.length;
+        const id = ids[idIdx];
+        dnaSeed = `VL-0${(gender === 'male' ? 700 : 400) + idIdx * 37}-KR`;
+        if (animateText) scrambleTo(id.name);
+        else $('charName').textContent = id.name;
+        $('metaAge').textContent = id.age;
+        $('metaCity').textContent = id.city;
+        $('metaTemp').textContent = id.temp;
+        filterCategory('all', true);
+        renderDnaRows();
+      }
+
+      function switchModelGender(gender) {
+        if (gender === activeGender) return;
+        syncGenderUI(gender, true);
+        const firstIdx = LOOKS.findIndex(l => l.gender === gender);
+        if (firstIdx >= 0) {
+          showLook(firstIdx, true);
+          commit();
+        }
+        toast(gender === 'male' ? 'Switched to male model' : 'Switched to female model');
+      }
+
+      document.querySelectorAll('#genderSw button').forEach(btn => {
+        btn.addEventListener('click', () => switchModelGender(btn.dataset.gender));
+      });
+
+      function toggleFav(i) {
+        if (favs.has(i)) {
+          favs.delete(i);
+          toast('Removed from favourites');
+        } else {
+          favs.add(i);
+          toast('Added to favourites');
+        }
+        syncFavUI();
+      }
+
+      // Build Accordion
+      function renderAccordion() {
+        const acc = $('acc');
+        const look = LOOKS[S.look];
+        acc.innerHTML = '';
+        GROUPS.forEach(g => {
+          const list = look.pieces[g.key] || [];
+          const row = document.createElement('div');
+          row.className = 'acc-row' + (openAcc === g.key ? ' open' : '');
+          row.dataset.group = g.key;
+
+          const itemsHtml = list.length
+            ? list.map(p => {
+                const key = `${S.look}:${g.key}:${p[0]}`;
+                const inCart = cart.has(key);
+                return `
+                  <div class="piece">
+                    <div class="p-info">
+                      <span class="p-name">${p[0]}</span>
+                      <span class="p-col">${p[1]}</span>
+                    </div>
+                    <span class="p-price">$${p[2]}</span>
+                    <button class="add-btn ${inCart ? 'in' : ''}" data-key="${key}" aria-label="${inCart ? 'Remove from cart' : 'Add to cart'}">
+                      ${inCart
+                        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+                        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}
+                    </button>
+                  </div>`;
+              }).join('')
+            : '<div class="acc-empty">Nothing in this look</div>';
+
+          row.innerHTML = `
+            <button class="acc-head">
+              <span class="left">${g.label}${list.length ? ` <span class="cnt">· ${list.length}</span>` : ''}</span>
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="acc-body"><div class="acc-inner"><div class="acc-items">${itemsHtml}</div></div></div>
+          `;
+
+          row.querySelector('.acc-head').addEventListener('click', () => {
+            openAcc = openAcc === g.key ? null : g.key;
+            document.querySelectorAll('#acc .acc-row').forEach(r => {
+              r.classList.toggle('open', r.dataset.group === openAcc);
+            });
+            if (openAcc === g.key) {
+              setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
+            }
+          });
+
+          row.querySelectorAll('.add-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              const k = btn.dataset.key;
+              if (cart.has(k)) {
+                cart.delete(k);
+                btn.classList.remove('in');
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+                toast('Removed from cart');
+              } else {
+                cart.add(k);
+                btn.classList.add('in');
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+                toast('Added to cart');
+              }
+              setBadge('cartBadge', cart.size);
+            });
+          });
+
+          acc.appendChild(row);
+        });
+      }
+
+      // Hotspots
+      function renderHotspots() {
+        const hs = $('hotspots');
+        hs.innerHTML = '';
+        const look = LOOKS[S.look];
+        GROUPS.forEach(g => {
+          const list = look.pieces[g.key] || [];
+          if (!list.length) return;
+          const p = list[0];
+          const el = document.createElement('button');
+          el.className = 'hotspot';
+          el.style.left = g.x + '%';
+          el.style.top = g.y + '%';
+          el.setAttribute('aria-label', p[0]);
+          el.innerHTML = `<span class="tip"><strong>${p[0]}</strong> · ${p[1]} · $${p[2]}</span>`;
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            switchTab('style');
+            selectSide('outfits');
+            openAcc = g.key;
+            renderAccordion();
+            const row = document.querySelector(`#acc .acc-row[data-group="${g.key}"]`);
+            if (row) setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 140);
+          });
+          hs.appendChild(el);
+        });
+      }
+
+      // Build Side Menu
+      const sideEl = $('side');
+      SIDE_ITEMS.forEach(item => {
+        const b = document.createElement('button');
+        b.className = 'side-btn' + (item.id === 'outfits' ? ' on' : '');
+        b.dataset.side = item.id;
+        b.innerHTML = `${item.ico}<span>${item.label}</span>`;
+        b.addEventListener('click', () => selectSide(item.id));
+        sideEl.appendChild(b);
+      });
+
+      function placeSideInd() {
+        const active = sideEl.querySelector('.side-btn.on');
+        if (!active) return;
+        $('sideInd').style.top = active.offsetTop + 'px';
+      }
+
+      function showView(id) {
+        document.querySelectorAll('#panel .view').forEach(v => {
+          v.classList.toggle('on', v.id === 'v-' + id);
+        });
+      }
+
+      function selectSide(id) {
+        const prevSide = activeSide;
+        activeSide = id;
+        sideEl.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('on', b.dataset.side === id));
+        placeSideInd();
+
+        const targetFrame =
+          (id === 'face' || id === 'hair' || id === 'makeup') ? 'portrait' :
+          (id === 'tattoos') ? 'mid' :
+          (id === 'outfits' || id === 'body' || id === 'accessories' || id === 'details') ? 'full' : null;
+
+        if (targetFrame === 'portrait' || targetFrame === 'mid') {
+          if (autoZoomPrev === null) autoZoomPrev = framing;
+          if (framing !== targetFrame) setFraming(targetFrame);
+        } else if (autoZoomPrev !== null) {
+          setFraming(autoZoomPrev);
+          autoZoomPrev = null;
+        }
+
+        if (id === 'outfits') {
+          showView('outfits');
+        } else if (id === 'body') {
+          showView('body');
+        } else {
+          renderTune(id);
+          showView('tune');
+        }
+      }
+
+      // Helper to update sliders & DOM inside Tune view
+      function syncTuneSliders(wrap, values) {
+        const inputs = wrap.querySelectorAll('input.vell-sl');
+        const strongs = wrap.querySelectorAll('.sl-label strong');
+        values.forEach((v, idx) => {
+          if (inputs[idx]) {
+            inputs[idx].value = v;
+            syncSlider(inputs[idx]);
+          }
+          if (strongs[idx]) strongs[idx].textContent = v;
+        });
+      }
+
+      // Tune View
+      function renderTune(id) {
+        const sp = TUNE_SPEC[id];
+        const st = tuneState[id];
+        $('tuneTitle').textContent = sp.title;
+        const wrap = $('tuneContent');
+        wrap.innerHTML = '';
+
+        if (sp.swatches) {
+          const swRow = document.createElement('div');
+          swRow.className = 'swatches';
+          sp.swatches.forEach((col, i) => {
+            const b = document.createElement('button');
+            b.className = 'swatch' + (st.swatch === i ? ' on' : '');
+            b.style.background = col;
+            b.addEventListener('click', () => {
+              st.swatch = i;
+              swRow.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('on', k === i));
+              applyAllTuneFx();
+              rescan();
+            });
+            swRow.appendChild(b);
+          });
+          wrap.appendChild(swRow);
+        }
+
+        if (sp.presets) {
+          const opts = document.createElement('div');
+          opts.className = 'opts';
+          sp.presets.forEach(p => {
+            const b = document.createElement('button');
+            b.className = 'opt' + (st.preset === p ? ' on' : '');
+            b.textContent = p;
+            b.addEventListener('click', () => {
+              st.preset = p;
+              opts.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.textContent === p));
+
+              if (id === 'face' && FACE_PRESETS[p]) {
+                st.sliders = [...FACE_PRESETS[p]];
+                syncTuneSliders(wrap, st.sliders);
+              } else if (id === 'hair' && HAIR_PRESETS[p]) {
+                st.sliders = [HAIR_PRESETS[p].vol, HAIR_PRESETS[p].shine];
+                syncTuneSliders(wrap, st.sliders);
+              } else if (id === 'makeup' && MAKEUP_PRESETS[p]) {
+                st.swatch = MAKEUP_PRESETS[p].swatch;
+                st.sliders = [...MAKEUP_PRESETS[p].sliders];
+                const sws = wrap.querySelectorAll('.swatch');
+                sws.forEach((s, k) => s.classList.toggle('on', k === st.swatch));
+                syncTuneSliders(wrap, st.sliders);
+              } else if (id === 'details' && DETAIL_PRESETS[p]) {
+                st.sliders = [...DETAIL_PRESETS[p]];
+                syncTuneSliders(wrap, st.sliders);
+              }
+
+              applyAllTuneFx();
+              rescan();
+              const label = SIDE_ITEMS.find(x => x.id === id).label;
+              toast(`${label}: ${p}`);
+            });
+            opts.appendChild(b);
+          });
+          wrap.appendChild(opts);
+        }
+
+        if (sp.multi) {
+          const lbl = document.createElement('div');
+          lbl.className = 'sec-label';
+          lbl.textContent = sp.multiLabel;
+          wrap.appendChild(lbl);
+          const opts = document.createElement('div');
+          opts.className = 'opts';
+          sp.multi.forEach(m => {
+            const b = document.createElement('button');
+            b.className = 'opt' + (st.multi.has(m) ? ' on' : '');
+            b.textContent = m;
+            b.addEventListener('click', () => {
+              if (st.multi.has(m)) st.multi.delete(m);
+              else st.multi.add(m);
+              b.classList.toggle('on', st.multi.has(m));
+              applyAllTuneFx();
+              rescan();
+              toast(`Accessories: ${m}`);
+            });
+            opts.appendChild(b);
+          });
+          wrap.appendChild(opts);
+        }
+
+        if (sp.sliders && sp.sliders.length) {
+          const grp = document.createElement('div');
+          grp.className = 'sl-group';
+          sp.sliders.forEach(([name], i) => {
+            const blk = document.createElement('div');
+            blk.className = 'sl-block';
+            const val = st.sliders[i];
+            blk.innerHTML = `<div class="sl-label"><span>${name}</span><strong>${val}</strong></div><input type="range" class="vell-sl" min="0" max="100" value="${val}" />`;
+            const sl = blk.querySelector('input');
+            const strong = blk.querySelector('strong');
+            syncSlider(sl);
+            sl.addEventListener('input', () => {
+              st.sliders[i] = Number(sl.value);
+              strong.textContent = sl.value;
+              syncSlider(sl);
+              applyAllTuneFx();
+            });
+            sl.addEventListener('change', () => rescan());
+            grp.appendChild(blk);
+          });
+          wrap.appendChild(grp);
+        }
+      }
+
+      // Tabs
+      function placeTabInd() {
+        const active = document.querySelector('#tabs .tab.on');
+        if (!active) return;
+        const ind = $('tabInd');
+        ind.style.left = active.offsetLeft + 'px';
+        ind.style.width = active.offsetWidth + 'px';
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+        placeTabInd();
+        const isStyle = tab === 'style';
+        $('side').classList.toggle('hide', !isStyle);
+        $('rand').classList.toggle('hide', !isStyle);
+
+        if (tab === 'style') {
+          selectSide(activeSide);
+        } else {
+          if (autoZoomPrev !== null) {
+            setFraming(autoZoomPrev);
+            autoZoomPrev = null;
+          }
+          if (tab === 'dna') {
+            renderDnaRows();
+            showView('dna');
+          } else if (tab === 'body') {
+            showView('body');
+          } else if (tab === 'personality') {
+            showView('personality');
+          } else if (tab === 'story') {
+            showView('story');
+            typeStory();
+          }
+        }
+      }
+
+      document.querySelectorAll('#tabs .tab').forEach(b => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+
+      // Body Options
+      POSTURES.forEach(p => {
+        const b = document.createElement('button');
+        b.className = 'opt' + (p === posture ? ' on' : '');
+        b.textContent = p;
+        b.addEventListener('click', () => {
+          posture = p;
+          document.querySelectorAll('#postureOpts .opt').forEach(o => o.classList.toggle('on', o.textContent === p));
+          rescan();
+        });
+        $('postureOpts').appendChild(b);
+      });
+
+      FRAMES.forEach((f, idx) => {
+        const b = document.createElement('button');
+        b.className = 'opt' + (f === framing ? ' on' : '');
+        b.textContent = FRAME_LONG[idx];
+        b.addEventListener('click', () => {
+          autoZoomPrev = null;
+          setFraming(f);
+        });
+        $('framingOpts').appendChild(b);
+      });
+
+      $('heightSl').addEventListener('input', e => applyBody(Number(e.target.value), S.build));
+      $('heightSl').addEventListener('change', () => commit());
+      $('buildSl').addEventListener('input', e => applyBody(S.height, Number(e.target.value)));
+      $('buildSl').addEventListener('change', () => commit());
+
+      // DNA View & Animated Double Helix
+      function renderDnaRows() {
+        const ids = activeIdentities();
+        const id = ids[idIdx % ids.length];
+        const dnaEl = $('dnaRows');
+        if (!dnaEl) return;
+        const hCol = HAIR_COLOR_NAMES[tuneState.hair.swatch] || 'Black';
+        const defaultStyle = activeGender === 'male' ? 'short textured' : (tuneState.hair.preset || 'High bun').toLowerCase();
+        const hSty = activeGender === 'male' && tuneState.hair.preset === 'High bun' ? defaultStyle : (tuneState.hair.preset || 'High bun').toLowerCase();
+        dnaEl.innerHTML = `
+          <div class="dna-row"><span class="k">Seed</span><span class="v">${dnaSeed}</span></div>
+          <div class="dna-row"><span class="k">Model</span><span class="v">${activeGender === 'male' ? 'Man' : 'Woman'}</span></div>
+          <div class="dna-row"><span class="k">Heritage</span><span class="v">Korean</span></div>
+          <div class="dna-row"><span class="k">Age</span><span class="v">${id.age}</span></div>
+          <div class="dna-row"><span class="k">Eye colour</span><span class="v">Dark brown</span></div>
+          <div class="dna-row"><span class="k">Hair</span><span class="v">${hCol} · ${hSty}</span></div>
+        `;
+      }
+      renderDnaRows();
+
+      const helixSvg = $('helixSvg');
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const helixRungs = [];
+      for (let i = 0; i < 26; i++) {
+        const x = 12.5 + i * 11;
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', x);
+        line.setAttribute('x2', x);
+        line.setAttribute('stroke', '#fff');
+        line.setAttribute('stroke-width', '1.2');
+        helixSvg.appendChild(line);
+
+        const c1 = document.createElementNS(SVG_NS, 'circle');
+        c1.setAttribute('cx', x);
+        c1.setAttribute('fill', '#fff');
+        helixSvg.appendChild(c1);
+
+        const c2 = document.createElementNS(SVG_NS, 'circle');
+        c2.setAttribute('cx', x);
+        c2.setAttribute('fill', '#fff');
+        helixSvg.appendChild(c2);
+
+        helixRungs.push({ line, c1, c2 });
+      }
+      let helixT = 0;
+      function tickHelix() {
+        helixT += 0.03;
+        for (let i = 0; i < 26; i++) {
+          const ph = i * 0.42 + helixT;
+          const sy = Math.sin(ph) * 38;
+          const d1 = (Math.cos(ph) + 1) * 0.5;
+          const d2 = 1 - d1;
+          const y1 = 60 + sy;
+          const y2 = 60 - sy;
+          const r = helixRungs[i];
+          r.line.setAttribute('y1', y1.toFixed(1));
+          r.line.setAttribute('y2', y2.toFixed(1));
+          r.line.setAttribute('stroke-opacity', (0.15 + Math.abs(Math.cos(ph)) * 0.25).toFixed(2));
+          r.c1.setAttribute('cy', y1.toFixed(1));
+          r.c1.setAttribute('r', (2 + d1 * 2.4).toFixed(2));
+          r.c1.setAttribute('fill-opacity', (0.4 + d1 * 0.6).toFixed(2));
+          r.c2.setAttribute('cy', y2.toFixed(1));
+          r.c2.setAttribute('r', (2 + d2 * 2.4).toFixed(2));
+          r.c2.setAttribute('fill-opacity', (0.4 + d2 * 0.6).toFixed(2));
+        }
+        requestAnimationFrame(tickHelix);
+      }
+      requestAnimationFrame(tickHelix);
+
+      // Profile edit & shuffle
+      let editingName = false;
+      function endNameEdit() {
+        if (!editingName) return;
+        editingName = false;
+        const el = $('charName');
+        el.contentEditable = 'false';
+        const txt = el.textContent.trim();
+        if (!txt) el.textContent = IDENTITIES[idIdx].name;
+        toast('Name updated');
+      }
+      $('editNameBtn').addEventListener('click', () => {
+        const el = $('charName');
+        if (editingName) {
+          endNameEdit();
+        } else {
+          editingName = true;
+          el.contentEditable = 'true';
+          el.focus();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      });
+      $('charName').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          endNameEdit();
+        }
+      });
+      $('charName').addEventListener('blur', () => {
+        if (editingName) endNameEdit();
+      });
+
+      const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      function scrambleTo(target) {
+        const el = $('charName');
+        let frame = 0;
+        const total = 14;
+        function step() {
+          frame++;
+          const resolved = Math.floor((frame / total) * target.length);
+          let out = '';
+          for (let i = 0; i < target.length; i++) {
+            if (target[i] === ' ' || target[i] === '-' || i < resolved) {
+              out += target[i];
+            } else {
+              out += SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)];
+            }
+          }
+          el.textContent = out;
+          if (frame < total) requestAnimationFrame(step);
+          else el.textContent = target;
+        }
+        requestAnimationFrame(step);
+      }
+
+      function shuffleIdentity(withScan = false) {
+        shuffleRot += 180;
+        $('shuffleBtn').style.transform = `rotate(${shuffleRot}deg)`;
+        const ids = activeIdentities();
+        idIdx = (idIdx + 1) % ids.length;
+        const id = ids[idIdx];
+        dnaSeed = `VL-0${(activeGender === 'male' ? 700 : 400) + idIdx * 37}-KR`;
+        scrambleTo(id.name);
+        $('metaAge').textContent = id.age;
+        $('metaCity').textContent = id.city;
+        $('metaTemp').textContent = id.temp;
+        renderDnaRows();
+        if (withScan) rescan();
+      }
+      $('shuffleBtn').addEventListener('click', () => shuffleIdentity(false));
+      $('reseedBtn').addEventListener('click', () => {
+        shuffleIdentity(true);
+        toast('Identity re-seeded');
+      });
+
+      // Personality & Radar
+      function computeRadarFromTraits(traits) {
+        return AXES.map((axis, ai) => {
+          let h = 2166136261 ^ (ai * 31);
+          const str = traits.join('|') + ':' + axis;
+          for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return 30 + (Math.abs(h) % 65);
+        });
+      }
+
+      function renderTraits() {
+        const wrap = $('traitOpts');
+        wrap.innerHTML = '';
+        TRAITS.forEach(t => {
+          const b = document.createElement('button');
+          b.className = 'opt' + (selectedTraits.includes(t) ? ' on' : '');
+          b.textContent = t;
+          b.addEventListener('click', () => {
+            if (selectedTraits.includes(t)) {
+              if (selectedTraits.length > 1) selectedTraits = selectedTraits.filter(x => x !== t);
+            } else {
+              if (selectedTraits.length >= 3) selectedTraits.shift();
+              selectedTraits.push(t);
+            }
+            radarVals = computeRadarFromTraits(selectedTraits);
+            syncPersonalitySliders();
+            renderTraits();
+            renderRadar();
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      function syncPersonalitySliders() {
+        $('openSl').value = radarVals[0];
+        $('openVal').textContent = radarVals[0];
+        syncSlider($('openSl'));
+        $('energySl').value = radarVals[1];
+        $('energyVal').textContent = radarVals[1];
+        syncSlider($('energySl'));
+      }
+
+      function renderRadar() {
+        const svg = $('radarSvg');
+        svg.innerHTML = '';
+        const cx = 125, cy = 108, R = 78;
+        const pt = (i, r) => {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+          return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+        };
+        for (let lv = 1; lv <= 4; lv++) {
+          const poly = document.createElementNS(SVG_NS, 'polygon');
+          poly.setAttribute('points', AXES.map((_, i) => pt(i, (R * lv) / 4).join(',')).join(' '));
+          poly.setAttribute('fill', 'none');
+          poly.setAttribute('stroke', 'rgba(255,255,255,.22)');
+          poly.setAttribute('stroke-width', '1');
+          svg.appendChild(poly);
+        }
+        AXES.forEach((ax, i) => {
+          const [x, y] = pt(i, R);
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('x1', cx);
+          line.setAttribute('y1', cy);
+          line.setAttribute('x2', x);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', 'rgba(255,255,255,.2)');
+          svg.appendChild(line);
+
+          const [lx, ly] = pt(i, R + 18);
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', lx);
+          text.setAttribute('y', ly + 4);
+          text.setAttribute('text-anchor', 'middle');
+          text.textContent = ax;
+          svg.appendChild(text);
+        });
+        const vpoly = document.createElementNS(SVG_NS, 'polygon');
+        vpoly.setAttribute('points', radarVals.map((v, i) => pt(i, (R * v) / 100).join(',')).join(' '));
+        vpoly.setAttribute('fill', 'rgba(255,255,255,.28)');
+        vpoly.setAttribute('stroke', '#fff');
+        vpoly.setAttribute('stroke-width', '1.5');
+        svg.appendChild(vpoly);
+      }
+
+      $('openSl').addEventListener('input', e => {
+        radarVals[0] = Number(e.target.value);
+        $('openVal').textContent = radarVals[0];
+        syncSlider(e.target);
+        renderRadar();
+      });
+      $('energySl').addEventListener('input', e => {
+        radarVals[1] = Number(e.target.value);
+        $('energyVal').textContent = radarVals[1];
+        syncSlider(e.target);
+        renderRadar();
+      });
+
+      radarVals = computeRadarFromTraits(selectedTraits);
+      renderTraits();
+      syncPersonalitySliders();
+      renderRadar();
+
+      // Story typing
+      function buildStoryText() {
+        const name = $('charName').textContent.trim() || IDENTITIES[idIdx].name;
+        const city = IDENTITIES[idIdx].city;
+        const lookName = LOOKS[S.look].name.toLowerCase();
+        const t1 = (selectedTraits[0] || 'curious').toLowerCase();
+        const t2 = (selectedTraits[1] || 'creative').toLowerCase();
+        const t3 = (selectedTraits[2] || 'gentle').toLowerCase();
+        const poss = activeGender === 'male' ? 'his' : 'her';
+        const subj = activeGender === 'male' ? 'He' : 'She';
+        return `${name} is ${S.height} cm of ${t1} energy from ${city}. Mornings start with a long walk along the river in ${poss} ${lookName} look; friends call ${activeGender === 'male' ? 'him' : 'her'} ${t2} and a little ${t3}. ${subj} collects film cameras, keeps a sketchbook of strangers' outfits, and is saving for a studio of ${poss} own.`;
+      }
+
+      function typeStory() {
+        clearInterval(storyTimer);
+        const full = buildStoryText();
+        const el = $('storyText');
+        el.textContent = '';
+        let pos = 0;
+        storyTimer = setInterval(() => {
+          pos += 2;
+          el.textContent = full.slice(0, pos);
+          if (pos >= full.length) clearInterval(storyTimer);
+        }, 22);
+      }
+
+      $('rewriteBtn').addEventListener('click', () => {
+        const pool = [...TRAITS];
+        const next = [];
+        for (let i = 0; i < 3; i++) {
+          const pick = Math.floor(Math.random() * pool.length);
+          next.push(pool.splice(pick, 1)[0]);
+        }
+        selectedTraits = next;
+        radarVals = computeRadarFromTraits(selectedTraits);
+        syncPersonalitySliders();
+        renderTraits();
+        renderRadar();
+        typeStory();
+      });
+
+      // Control bar
+      $('undoBtn').addEventListener('click', undo);
+      $('redoBtn').addEventListener('click', redo);
+      $('poseBtn').addEventListener('click', () => {
+        autoZoomPrev = null;
+        const nextIdx = (FRAMES.indexOf(framing) + 1) % FRAMES.length;
+        setFraming(FRAMES[nextIdx]);
+      });
+      $('resetBtn').addEventListener('click', () => {
+        autoZoomPrev = null;
+        setFraming('full');
+        Object.keys(TUNE_SPEC).forEach(k => {
+          const sp = TUNE_SPEC[k];
+          tuneState[k] = {
+            swatch: 0,
+            preset: sp.presets ? sp.presets[0] : null,
+            multi: new Set(k === 'accessories' ? ['Gold hoops'] : []),
+            sliders: (sp.sliders || []).map(s => s[1])
+          };
+        });
+        applyAllTuneFx();
+        if (TUNE_SPEC[activeSide]) renderTune(activeSide);
+        const resetLook = Math.max(0, LOOKS.findIndex(l => l.gender === activeGender));
+        applySnapshot({ ...DEFAULTS, look: resetLook }, true);
+        commit();
+        toast('Reset to default');
+      });
+
+      // Realism slider
+      $('realSl').addEventListener('input', e => applyRealism(Number(e.target.value)));
+      $('realSl').addEventListener('change', () => commit());
+
+      // Filter dropdown + 5 thumbnails
+      const filtDrop = $('filtDrop');
+      FILTERS.forEach((F, idx) => {
+        const b = document.createElement('button');
+        b.textContent = F.name;
+        if (idx === 0) b.classList.add('on');
+        b.addEventListener('click', () => {
+          applyGrade(idx);
+          commit();
+          filtOpen = false;
+          filtDrop.classList.remove('open');
+          $('filtBtn').classList.remove('open');
+        });
+        filtDrop.appendChild(b);
+      });
+
+      $('filtBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        filtOpen = !filtOpen;
+        filtDrop.classList.toggle('open', filtOpen);
+        $('filtBtn').classList.toggle('open', filtOpen);
+      });
+
+      function renderFilterThumbs() {
+        const row = $('filtThumbs');
+        row.innerHTML = '';
+        for (let k = 0; k < 5; k++) {
+          const idx = (filterOffset + k) % FILTERS.length;
+          const F = FILTERS[idx];
+          const b = document.createElement('button');
+          b.className = 'fthumb' + (idx === S.grade ? ' on' : '');
+          b.dataset.idx = idx;
+          b.title = F.name;
+          b.innerHTML = `<div class="face" style="filter:${F.f}"></div><i style="background:${F.t}"></i>`;
+          setFaceCrop(b.querySelector('.face'), S.look, 64);
+          b.addEventListener('click', () => {
+            applyGrade(idx);
+            commit();
+          });
+          row.appendChild(b);
+        }
+      }
+
+      $('filtNext').addEventListener('click', () => {
+        filterOffset = (filterOffset + 1) % FILTERS.length;
+        renderFilterThumbs();
+        const row = $('filtThumbs');
+        row.classList.remove('nudge');
+        void row.offsetWidth;
+        row.classList.add('nudge');
+      });
+
+      // Heart button (top bar)
+      $('heartBtn').addEventListener('click', () => toggleFav(S.look));
+
+      // Cart button toast
+      $('cartBtn').addEventListener('click', () => {
+        toast(cart.size ? `${cart.size} piece${cart.size === 1 ? '' : 's'} in cart` : 'Your cart is empty');
+      });
+
+      // More menu
+      $('moreBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        moreOpen = !moreOpen;
+        $('moreMenu').classList.toggle('open', moreOpen);
+      });
+      document.querySelectorAll('#moreMenu button').forEach(b => {
+        b.addEventListener('click', () => {
+          moreOpen = false;
+          $('moreMenu').classList.remove('open');
+          toast(b.dataset.toast);
+        });
+      });
+
+      // Library drawer
+      function setLibOpen(open) {
+        libOpen = open;
+        $('lib').classList.toggle('open', open);
+      }
+
+      $('bagBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        setLibOpen(!libOpen);
+      });
+
+      function renderLibrary(popLast = false) {
+        const row = $('libRow');
+        $('libCount').textContent = `${library.length} saved`;
+        setBadge('libBadge', library.length);
+        if (!library.length) {
+          row.innerHTML = '<div class="lib-empty">Save a look to start your library.</div>';
+          return;
+        }
+        row.innerHTML = '';
+        library.forEach((entry, idx) => {
+          const b = document.createElement('button');
+          b.className = 'lib-card' + (popLast && idx === library.length - 1 ? ' pop' : '');
+          b.title = LOOKS[entry.look].name;
+          b.innerHTML = `<div class="im" style="background-image:url('${lookUrl(LOOKS[entry.look], 360)}');filter:${FILTERS[entry.grade].f}"></div>`;
+          b.addEventListener('click', () => {
+            applyGrade(entry.grade);
+            pickLook(entry.look);
+          });
+          row.appendChild(b);
+        });
+      }
+
+      // Save to Library with flyer clone animation
+      $('saveBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        const btn = $('saveBtn');
+        btn.classList.remove('shine');
+        void btn.offsetWidth;
+        btn.classList.add('shine');
+
+        setLibOpen(true);
+
+        const mr = $('modelWrap').getBoundingClientRect();
+        const row = $('libRow');
+        const rr = row.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(root).getPropertyValue('--s')) || 1;
+        const slotW = 72 * scale;
+        const slotH = 104 * scale;
+        const nextLeft = library.length === 0
+          ? rr.left
+          : rr.left + Math.min(library.length, 6) * (72 + 10) * scale;
+        const nextTop = rr.top + (rr.height - slotH) / 2;
+
+        const flyer = document.createElement('div');
+        flyer.className = 'flyer';
+        const fw = mr.width * 0.5;
+        flyer.style.left = (mr.left + (mr.width - fw) / 2) + 'px';
+        flyer.style.top = mr.top + 'px';
+        flyer.style.width = fw + 'px';
+        flyer.style.height = mr.height + 'px';
+        flyer.style.backgroundImage = `url("${lookUrl(LOOKS[S.look], 1000)}")`;
+        flyer.style.filter = FILTERS[S.grade].f;
+        document.body.appendChild(flyer);
+
+        const savedLook = S.look;
+        const savedGrade = S.grade;
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            flyer.style.left = nextLeft + 'px';
+            flyer.style.top = nextTop + 'px';
+            flyer.style.width = slotW + 'px';
+            flyer.style.height = slotH + 'px';
+            flyer.style.opacity = '0.92';
+          });
+        });
+
+        setTimeout(() => {
+          flyer.remove();
+          library.push({ look: savedLook, grade: savedGrade });
+          renderLibrary(true);
+          row.scrollLeft = row.scrollWidth;
+          toast('Saved to library');
+        }, 860);
+      });
+
+      // Randomize with roulette
+      $('rand').addEventListener('click', () => {
+        if (isRouletting) return;
+        isRouletting = true;
+        randRot += 360;
+        $('randIcon').style.transform = `rotate(${randRot}deg)`;
+
+        const visible = Array.from(gridEl.querySelectorAll('.card')).filter(c => c.style.display !== 'none');
+        let step = 0;
+        let delay = 50;
+        let lastEl = null;
+
+        function nextStep() {
+          if (lastEl) lastEl.classList.remove('roulette');
+          if (step >= 12) {
+            const candidates = LOOKS.map((l, i) => ({ l, i })).filter(x => x.l.gender === activeGender && x.i !== S.look).map(x => x.i);
+            const targetLook = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : S.look;
+            const targetGrade = Math.floor(Math.random() * 4);
+            const targetReal = 55 + Math.floor(Math.random() * 45);
+            isRouletting = false;
+            applyGrade(targetGrade);
+            applyRealism(targetReal);
+            showLook(targetLook, true);
+            commit();
+            return;
+          }
+          const el = visible[step % visible.length];
+          if (el) {
+            el.classList.add('roulette');
+            lastEl = el;
+          }
+          step++;
+          setTimeout(nextStep, delay);
+          delay += 8;
+        }
+        nextStep();
+      });
+
+      // Outside click handlers
+      document.addEventListener('click', e => {
+        if (libOpen && !$('lib').contains(e.target) && !$('bagBtn').contains(e.target) && !$('saveBtn').contains(e.target)) {
+          setLibOpen(false);
+        }
+        if (moreOpen && !$('moreMenu').contains(e.target) && !$('moreBtn').contains(e.target)) {
+          moreOpen = false;
+          $('moreMenu').classList.remove('open');
+        }
+        if (filtOpen && !$('filtDrop').contains(e.target) && !$('filtBtn').contains(e.target)) {
+          filtOpen = false;
+          filtDrop.classList.remove('open');
+          $('filtBtn').classList.remove('open');
+        }
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', e => {
+        if (editingName) return;
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.isContentEditable)) return;
+        if (e.key === 'ArrowRight') {
+          pickLook((S.look + 1) % LOOKS.length);
+        } else if (e.key === 'ArrowLeft') {
+          pickLook((S.look - 1 + LOOKS.length) % LOOKS.length);
+        }
+      });
+
+      // Initial render (Look 0 without animation)
+      applyGrade(0);
+      applyRealism(75);
+      applyBody(168, 50);
+      showLook(0, false);
+      syncUndoRedo();
+      placeTabInd();
+      placeSideInd();
+      window.addEventListener('load', () => {
+        fitStage();
+        placeTabInd();
+        placeSideInd();
+      });
+    })();
+  </script>
+</body>
+</html>
